@@ -16,6 +16,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+// The MIDISpy client's header comes before JuceHeader.h: the system headers it
+// pulls in declare names, such as Nanoseconds, that the "using namespace juce"
+// of JuceHeader.h would otherwise make ambiguous.
+// AssertMacros.h, which it includes, would otherwise define macros like check()
+// and verify() that clash with C++ code.
+#ifndef __ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES
+ #define __ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES 0
+#endif
+#include "../ThirdParty/MIDISpy/MIDISpyClient.h"
+
 #include "MidiSpy.h"
 
 #if JUCE_MAC
@@ -25,13 +35,6 @@
 #include <algorithm>
 #include <memory>
 #include <vector>
-
-// AssertMacros.h, which the MIDISpy client includes, would otherwise define
-// macros like check() and verify() that clash with C++ code
-#ifndef __ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES
- #define __ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES 0
-#endif
-#include "../ThirdParty/MIDISpy/MIDISpyClient.h"
 
 namespace
 {
