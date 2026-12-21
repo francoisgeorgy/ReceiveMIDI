@@ -72,7 +72,10 @@ public:
     // (empty when the message is filtered out). No MIDI port is opened.
     void configure(const StringArray& params);
     void configureLine(const String& line);
-    String receive(const MidiMessage& msg);
+    // behaves as if dev or virt had set up a MIDI input port, without opening one
+    void simulateInputPort() { inputConfigured_ = true; }
+    // inputName is the name of the MIDI input port the message comes from
+    String receive(const MidiMessage& msg, const String& inputName = {});
     // the same for a message spied on the given MIDI output port
     String receiveSpied(const MidiDeviceInfo& destination, const MidiMessage& msg);
 
@@ -97,6 +100,7 @@ private:
     void parseParameters(StringArray& parameters);
     void parseFile(File file);
     void handleIncomingMidiMessage(MidiInput*, const MidiMessage& msg) override;
+    void receiveFromInput(const String& inputName, const MidiMessage& msg);
     void processMessage(const MidiMessage& msg);
     String captureOutput(const std::function<void()>& receiveMessage);
     bool startSpying();
@@ -165,12 +169,15 @@ private:
     // the script engine, the tempo readout), so one message is handled at a
     // time
     CriticalSection receiveLock_;
-    // the name of the spied port to print before the message being handled,
-    // empty for messages from the MIDI input
+    // what to print before the message being handled to tell where it comes
+    // from, like "[port]", "-> [port]" or "<- [port]"; empty when there is
+    // nothing to tell apart
     String sourceLabel_;
 
     // an input port is set up (dev or virt), so spied messages need a label
     bool inputConfigured_ { false };
+    // the nl option: never print a source label
+    bool labelsDisabled_ { false };
     bool spyRequested_ { false };
     // the port to spy on, or empty to spy on all of them
     String spyName_;

@@ -78,8 +78,12 @@ has to be verified on a Mac.
   refuse to spy on the pass-through port whatever the order of the commands.
   The timer then follows destinations that appear or disappear
   (`refreshSpyConnections`).
-- Spied messages carry a `[port]` label when spying on all ports, or when an
-  input (`dev`/`virt`) is also set up.
+- Source labels (`outputLinePrefix`, built in `spiedMessage` and
+  `receiveFromInput`): with an input (`dev`/`virt`) and the spy both set up,
+  spied messages get `-> [port]` and input messages `<- [port]`. Spying on all
+  ports without an input gives `[port]`. Otherwise there is no label, so the
+  output stays in the SendMIDI format. `nl` turns all labels off. Tests stand
+  in for an input with `simulateInputPort()`.
 
 ## Fork naming
 
@@ -101,7 +105,7 @@ The project name and its build files (`receivemidi.jucer`,
 - They use the test seams on `ApplicationState`:
   - `configure`/`configureLine` apply filter and setting commands, but not
     `dev`/`virt`/`file`, and `spy` only records the request;
-  - `receive(msg)` and `receiveSpied(destination, msg)` return the text that
+  - `receive(msg, inputName)` and `receiveSpied(destination, msg)` return the text that
     would be printed, without opening any port.
 - The tests squeeze column padding to single spaces before comparing.
   `receive` returns a `String`, so the raw bytes of `dump` can't be checked

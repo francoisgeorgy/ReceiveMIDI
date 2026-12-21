@@ -55,6 +55,7 @@ These are all the supported commands:
   hex            Interpret the next numbers as hexadecimals by default
   ch    number   Set MIDI channel for the commands (0-16), defaults to 0
   ts             Output a timestamp for each received MIDI message
+  nl             Don't show the port a message comes from when spying
   nn             Output notes as numbers instead of names
   bpm            Show tempo of incoming MIDI clock instead of the ticks
   omc   number   Set octave for middle C, defaults to 3
@@ -108,12 +109,13 @@ Options:
 Alternatively, you can use the following long versions of the commands:
 ```
   device virtual pass-through spy-list decimal hexadecimal channel timestamp
-  note-numbers beats-per-minute octave-middle-c note-on note-off poly-pressure
-  control-change control-change-14 nrpn-full rpn-full program-change
-  channel-pressure pitch-bend system-realtime continue active-sensing reset
-  system-common system-exclusive system-exclusive-file time-code song-position
-  song-select tune-request quiet javascript javascript-file mpe-profile
-  mpe-channel-reponse mpe-pitch-bend mpe-channel-pressure mpe-3rd-dimension
+  no-label note-numbers beats-per-minute octave-middle-c note-on note-off
+  poly-pressure control-change control-change-14 nrpn-full rpn-full
+  program-change channel-pressure pitch-bend system-realtime continue
+  active-sensing reset system-common system-exclusive system-exclusive-file
+  time-code song-position song-select tune-request quiet javascript
+  javascript-file mpe-profile mpe-channel-reponse mpe-pitch-bend
+  mpe-channel-pressure mpe-3rd-dimension
 ```
 
 By default, numbers are interpreted in the decimal system, this can be changed to hexadecimal by sending the "hex" command.
@@ -132,9 +134,9 @@ The "spy" command shows what other applications send to a MIDI output port, with
 
 CoreMIDI doesn't let an application read what other applications send, so this relies on the spying driver of [MIDI Monitor](https://www.snoize.com/MIDIMonitor/). Launch MIDI Monitor once and it installs the driver as `~/Library/Audio/MIDI Drivers/MIDI Monitor.plugin`. Without that driver, "spy" exits with an error.
 
-Spied messages go through the same filters, options and scripts as received messages. When "spy" is combined with "dev" or "virt", the spied messages carry the name of their port in brackets, and the received ones don't. Spying on the pass-through port is refused, since every message would be sent to it again without end, and spying on all ports leaves it out. A "ts" timestamp is the time a message was spied on, not the time its sender scheduled it for.
+Spied messages go through the same filters, options and scripts as received messages. When "spy" is combined with "dev" or "virt", every message carries the name of its port in brackets, after an arrow that gives its direction: "->" for what is sent to a spied port, "<-" for what comes in from the input port. The "nl" option removes these labels, and the names in brackets that "spy" without a name shows. Spying on the pass-through port is refused, since every message would be sent to it again without end, and spying on all ports leaves it out. A "ts" timestamp is the time a message was spied on, not the time its sender scheduled it for.
 
-The port names in brackets aren't part of the SendMIDI format, so only the output of "spy" with a port name, and without "dev" or "virt", can be played back with SendMIDI.
+The labels aren't part of the SendMIDI format, so only the output of "spy" with a port name and without "dev" or "virt", or with "nl", can be played back with SendMIDI.
 
 ## Examples
   
@@ -196,6 +198,12 @@ On macOS, show what applications send to all MIDI output ports, each message pre
 
 ```
 receivemidispy spy
+```
+
+On macOS, show both what a device sends and what applications send to it, with arrows for the two directions:
+
+```
+receivemidispy dev "LEHLE" spy "LEHLE"
 ```
 
 ## Text File Format

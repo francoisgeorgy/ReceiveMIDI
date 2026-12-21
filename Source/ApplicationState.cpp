@@ -130,6 +130,7 @@ ApplicationState::ApplicationState()
     commands_.add({"hex",   "hexadecimal",              HEXADECIMAL,           0, {""},                 {"Interpret the next numbers as hexadecimals by default"}});
     commands_.add({"ch",    "channel",                  CHANNEL,               1, {"number"},           {"Set MIDI channel for the commands (0-16), defaults to 0"}});
     commands_.add({"ts",    "timestamp",                TIMESTAMP,             0, {""},                 {"Output a timestamp for each received MIDI message"}});
+    commands_.add({"nl",    "no-label",                 NO_LABEL,              0, {""},                 {"Don't show the port a message comes from when spying"}});
     commands_.add({"nn",    "note-numbers",             NOTE_NUMBERS,          0, {""},                 {"Output notes as numbers instead of names"}});
     commands_.add({"bpm",   "beats-per-minute",         BEATS_PER_MINUTE,      0, {""},                 {"Show tempo of incoming MIDI clock instead of the ticks"}});
     commands_.add({"omc",   "octave-middle-c",          OCTAVE_MIDDLE_C,       1, {"number"},           {"Set octave for middle C, defaults to 3"}});
@@ -647,25 +648,42 @@ void ApplicationState::parseFile(File file)
     parseParameters(parameters);
 }
 
-void ApplicationState::handleIncomingMidiMessage(MidiInput*, const MidiMessage& msg)
+void ApplicationState::handleIncomingMidiMessage(MidiInput* source, const MidiMessage& msg)
+{
+    receiveFromInput(source != nullptr ? source->getName() : String(), msg);
+}
+
+void ApplicationState::receiveFromInput(const String& inputName, const MidiMessage& msg)
 {
     const ScopedLock lock(receiveLock_);
+    // with the spy on too, the arrow tells what the device sent from what
+    // was sent to it
     sourceLabel_.clear();
+    if (spyRequested_ && inputConfigured_ && !labelsDisabled_)
+    {
+        sourceLabel_ = "<- [" + inputName.trim() + "]";
+    }
     processMessage(msg);
+    sourceLabel_.clear();
 }
 
 void ApplicationState::spiedMessage(const MidiDeviceInfo& destination, const MidiMessage& msg)
 {
     const ScopedLock lock(receiveLock_);
     // the port name tells the messages apart when they can come from several
-    // ports, or from the MIDI input too
-    if (spyName_.isEmpty() || inputConfigured_)
+    // ports; with the MIDI input on too, the arrow tells what was sent to the
+    // port from what came in
+    sourceLabel_.clear();
+    if (!labelsDisabled_)
     {
-        sourceLabel_ = destination.name;
-    }
-    else
-    {
-        sourceLabel_.clear();
+        if (inputConfigured_)
+        {
+            sourceLabel_ = "-> [" + destination.name.trim() + "]";
+        }
+        else if (spyName_.isEmpty())
+        {
+            sourceLabel_ = "[" + destination.name.trim() + "]";
+        }
     }
     processMessage(msg);
     sourceLabel_.clear();
@@ -766,9 +784,9 @@ String ApplicationState::captureOutput(const std::function<void()>& receiveMessa
     return captured.str();
 }
 
-String ApplicationState::receive(const MidiMessage& msg)
+String ApplicationState::receive(const MidiMessage& msg, const String& inputName)
 {
-    return captureOutput([&] { handleIncomingMidiMessage(nullptr, msg); });
+    return captureOutput([&] { receiveFromInput(inputName, msg); });
 }
 
 String ApplicationState::receiveSpied(const MidiDeviceInfo& destination, const MidiMessage& msg)
@@ -788,7 +806,7 @@ void ApplicationState::outputLinePrefix() const
     }
     if (sourceLabel_.isNotEmpty())
     {
-        std::cout << "[" << sourceLabel_ << "]   ";
+        std::cout << sourceLabel_ << "   ";
     }
 }
 
@@ -1294,6 +1312,9 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             break;
         case QUIET:
             quiet_ = true;
+            break;
+        case NO_LABEL:
+            labelsDisabled_ = true;
             break;
         case RAWDUMP:
             rawdump_ = true;

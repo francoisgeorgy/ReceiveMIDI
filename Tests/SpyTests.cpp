@@ -210,6 +210,50 @@ public:
                          String("channel 1 note-on C3 100"));
         }
 
+        beginTest("With an input and the spy on, arrows tell the two directions apart");
+        {
+            ApplicationState s;
+            s.simulateInputPort();
+            s.configureLine("spy iac");
+            expectEquals(norm(s.receive(MidiMessage::noteOn(1, 60, (uint8)100), "LEHLE MONO VOLUME S ")),
+                         String("<- [LEHLE MONO VOLUME S] channel 1 note-on C3 100"));
+            expectEquals(norm(s.receiveSpied(iac, MidiMessage::noteOn(1, 62, (uint8)100))),
+                         String("-> [IAC Driver Bus 1] channel 1 note-on D3 100"));
+        }
+
+        beginTest("With an input and the spy on all ports, spied messages carry an arrow too");
+        {
+            ApplicationState s;
+            s.simulateInputPort();
+            s.configureLine("spy");
+            expectEquals(norm(s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100))),
+                         String("-> [IAC Driver Bus 1] channel 1 note-on C3 100"));
+        }
+
+        beginTest("An input without the spy shows its messages without a label");
+        {
+            ApplicationState s;
+            s.simulateInputPort();
+            expectEquals(norm(s.receive(MidiMessage::noteOn(1, 60, (uint8)100), "Synth")),
+                         String("channel 1 note-on C3 100"));
+        }
+
+        beginTest("nl removes the labels");
+        {
+            ApplicationState both;
+            both.simulateInputPort();
+            both.configureLine("spy iac nl");
+            expectEquals(norm(both.receive(MidiMessage::noteOn(1, 60, (uint8)100), "Synth")),
+                         String("channel 1 note-on C3 100"));
+            expectEquals(norm(both.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100))),
+                         String("channel 1 note-on C3 100"));
+
+            ApplicationState all;
+            all.configureLine("no-label spy");
+            expectEquals(norm(all.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100))),
+                         String("channel 1 note-on C3 100"));
+        }
+
         beginTest("Where the spy isn't supported, creating one fails with a reason");
         {
             // the list itself can only be checked on macOS

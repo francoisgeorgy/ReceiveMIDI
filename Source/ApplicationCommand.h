@@ -36,6 +36,7 @@ enum CommandIndex
     HEXADECIMAL,
     CHANNEL,
     TIMESTAMP,
+    NO_LABEL,
     NOTE_NUMBERS,
     BEATS_PER_MINUTE,
     OCTAVE_MIDDLE_C,
