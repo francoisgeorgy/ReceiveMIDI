@@ -25,4 +25,4 @@ MSBuild.exe .\Builds\VisualStudio2022\receivemidi.sln /p:Configuration=Release /
 
 Write-Output "Codesigning all artifacts"
 
-& signtool sign /n "$signId" /t http://time.certum.pl/ /fd sha1 /v "$buildLocation\Release\ConsoleApp\receivemidi.exe"
+& signtool sign /n "$signId" /t http://time.certum.pl/ /fd sha1 /v "$buildLocation\Release\ConsoleApp\receivemidispy.exe"

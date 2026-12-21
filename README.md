@@ -10,6 +10,8 @@ All the heavy lifting is done by the wonderful JUCE library.
 
 The project website is https://github.com/gbevin/ReceiveMIDI
 
+> **About this fork:** it builds `receivemidispy`, so it can be installed next to the official `receivemidi`. It accepts the same commands, plus "spy" and "spyl" on macOS (see "Spying on MIDI output ports" below), and its default virtual port is named "ReceiveMIDISpy". In the examples, replace `receivemidi` with `receivemidispy` to use this build. The fork lives at https://github.com/francoisgeorgy/ReceiveMIDI.
+
 ## Purpose
 This tool is mainly intended for quickly monitoring the messages that are sent to your computer from a particular MIDI device. By providing filter commands, it's possible to only focus on particular MIDI messages.
 
@@ -187,13 +189,13 @@ receivemidi dev linnstrument quiet
 On macOS, show with a timestamp the notes that any application sends to the IAC bus (this needs the driver of MIDI Monitor, see above):
 
 ```
-receivemidi spy "IAC Driver Bus 1" ts note
+receivemidispy spy "IAC Driver Bus 1" ts note
 ```
 
 On macOS, show what applications send to all MIDI output ports, each message preceded by the name of its port:
 
 ```
-receivemidi spy
+receivemidispy spy
 ```
 
 ## Text File Format
@@ -234,7 +236,7 @@ make
 The resulting binary will be in the `Builds/LinuxMakefile/build` directory and can be moved anywhere appropriate on your system, for instance into `/usr/local/bin`:
 
 ```
-sudo mv build/receivemidi /usr/local/bin
+sudo mv build/receivemidispy /usr/local/bin
 ```
 
 ## SendMIDI compatibility

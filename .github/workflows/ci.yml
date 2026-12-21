@@ -53,7 +53,7 @@ jobs:
 
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
-        run: ./Builds/MacOSX/build/Release/receivemidi --version | grep -q "receivemidi v"
+        run: ./Builds/MacOSX/build/Release/receivemidispy --version | grep -q "receivemidispy v"
 
       - name: Build the other tools for the end-to-end tests (macOS)
         if: runner.os == 'macOS'
@@ -66,7 +66,7 @@ jobs:
         # drives the built binary through virtual MIDI ports together with the
         # other tools, built from their current sources
         run: |
-          ./Scripts/e2e-test.sh ./Builds/MacOSX/build/Release/receivemidi \
+          ./Scripts/e2e-test.sh ./Builds/MacOSX/build/Release/receivemidispy \
             e2e/sendmidi/Builds/MacOSX/build/Release/sendmidi
 
       # ---------------------------------------------------------------- Linux
@@ -86,7 +86,7 @@ jobs:
 
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
-        run: ./Builds/LinuxMakefile/build/receivemidi --version | grep -q "receivemidi v"
+        run: ./Builds/LinuxMakefile/build/receivemidispy --version | grep -q "receivemidispy v"
 
       - name: Build the other tools for the end-to-end tests (Linux)
         if: runner.os == 'Linux'
@@ -100,7 +100,7 @@ jobs:
         # whose kernel has one
         run: |
           sudo chmod 666 /dev/kvm
-          ./Scripts/linux-guest-test.sh ./Scripts/e2e-test.sh ./Builds/LinuxMakefile/build/receivemidi e2e/sendmidi/Builds/LinuxMakefile/build/sendmidi
+          ./Scripts/linux-guest-test.sh ./Scripts/e2e-test.sh ./Builds/LinuxMakefile/build/receivemidispy e2e/sendmidi/Builds/LinuxMakefile/build/sendmidi
 
       # -------------------------------------------------------------- Windows
       - name: Add MSBuild to PATH
@@ -120,7 +120,7 @@ jobs:
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: ./Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidi.exe --version | grep -q "receivemidi v"
+        run: ./Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidispy.exe --version | grep -q "receivemidispy v"
 
       - name: Build the other tools for the end-to-end tests (Windows)
         if: runner.os == 'Windows'
@@ -195,5 +195,5 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          ./Scripts/e2e-test.sh ./Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidi.exe \
+          ./Scripts/e2e-test.sh ./Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidispy.exe \
             e2e/sendmidi/Builds/VisualStudio2022/x64/Release/ConsoleApp/sendmidi.exe

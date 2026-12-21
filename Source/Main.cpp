@@ -23,7 +23,7 @@
 class receiveMidiApplication  : public JUCEApplicationBase
 {
 public:
-    const String getApplicationName() override       { return ProjectInfo::projectName; }
+    const String getApplicationName() override       { return ApplicationState::APPLICATION_NAME; }
     const String getApplicationVersion() override    { return ProjectInfo::versionString; }
     bool moreThanOneInstanceAllowed() override       { return true; }
     void systemRequestedQuit() override              { quit(); }

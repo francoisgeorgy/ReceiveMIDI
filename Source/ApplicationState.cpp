@@ -27,7 +27,8 @@
 #include <sstream>
 
 static const int DEFAULT_OCTAVE_MIDDLE_C = 3;
-static const String& DEFAULT_VIRTUAL_NAME = "ReceiveMIDI";
+// differs from the official receivemidi, so both can make a virtual port
+static const String& DEFAULT_VIRTUAL_NAME = "ReceiveMIDISpy";
 
 // Optional ANSI color for the help text. It is emitted only when standard output
 // is an interactive terminal that is expected to understand the codes (see
@@ -1457,15 +1458,16 @@ uint16 ApplicationState::limit14Bit(int value)
 
 void ApplicationState::printVersion()
 {
-    std::cout << ProjectInfo::projectName << " v" << ProjectInfo::versionString << std::endl;
-    std::cout << ansi::paint(ansi::option, "https://github.com/gbevin/ReceiveMIDI") << std::endl;
+    std::cout << APPLICATION_NAME << " v" << ProjectInfo::versionString << std::endl;
+    std::cout << ansi::paint(ansi::option, "https://github.com/francoisgeorgy/ReceiveMIDI") << std::endl;
+    std::cout << "based on ReceiveMIDI, " << ansi::paint(ansi::option, "https://github.com/gbevin/ReceiveMIDI") << std::endl;
 }
 
 void ApplicationState::printUsage()
 {
     printVersion();
     std::cout << std::endl;
-    std::cout << ansi::paint(ansi::label, "Usage:") << " " << ProjectInfo::projectName << " [ commands ] [ programfile ] [ -- ]" << std::endl << std::endl
+    std::cout << ansi::paint(ansi::label, "Usage:") << " " << APPLICATION_NAME << " [ commands ] [ programfile ] [ -- ]" << std::endl << std::endl
               << ansi::paint(ansi::label, "Commands:") << std::endl << std::endl;
     // the columns follow the longest command name and option, so nothing is
     // truncated and everything stays aligned

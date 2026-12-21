@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DBA0A682EFBA8D17289648F9"
-               BuildableName = "receivemidi"
+               BuildableName = "receivemidispy"
                BlueprintName = "receivemidi - ConsoleApp"
                ReferencedContainer = "container:receivemidi.xcodeproj">
             </BuildableReference>
@@ -46,7 +46,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DBA0A682EFBA8D17289648F9"
-            BuildableName = "receivemidi"
+            BuildableName = "receivemidispy"
             BlueprintName = "receivemidi - ConsoleApp"
             ReferencedContainer = "container:receivemidi.xcodeproj">
          </BuildableReference>
@@ -63,7 +63,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DBA0A682EFBA8D17289648F9"
-            BuildableName = "receivemidi"
+            BuildableName = "receivemidispy"
             BlueprintName = "receivemidi - ConsoleApp"
             ReferencedContainer = "container:receivemidi.xcodeproj">
          </BuildableReference>

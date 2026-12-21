@@ -13,8 +13,8 @@ export PATH_TO_JUCE="$PROJECT_DIR/JUCE"
 SIGN_ID="Developer ID Application: Uwyn, LLC (AGZT8GVS7G)"
 BUILD_DIR="$PWD/Builds/MacOSX/build"
 INSTALLERS_DIR="$PROJECT_DIR/Installers"
-PKG_FILE="receivemidi-macos-${RELEASE_VERSION}.pkg"
-ARCHIVE_FILE="$INSTALLERS_DIR/receivemidi-macOS-${RELEASE_VERSION}.zip"
+PKG_FILE="receivemidispy-macos-${RELEASE_VERSION}.pkg"
+ARCHIVE_FILE="$INSTALLERS_DIR/receivemidispy-macOS-${RELEASE_VERSION}.zip"
 
 rm -rfv "$BUILD_DIR"
 mkdir -v "$INSTALLERS_DIR"
@@ -25,7 +25,7 @@ xcodebuild -project ./Builds/MacOSX/receivemidi.xcodeproj -destination "generic/
 
 # sign each individual artifact
 echo "Codesigning all artifacts"
-codesign -f -s "$SIGN_ID" "${BUILD_DIR}/Release/receivemidi" --deep --strict --timestamp --options=runtime
+codesign -f -s "$SIGN_ID" "${BUILD_DIR}/Release/receivemidispy" --deep --strict --timestamp --options=runtime
 
 # build the installer package in the build directory
 echo "Building installer package"

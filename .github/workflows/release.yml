@@ -33,16 +33,16 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}"
-          $pkg = "receivemidi-windows-$version"
+          $pkg = "receivemidispy-windows-$version"
           New-Item -ItemType Directory -Path $pkg | Out-Null
-          Copy-Item -Path "Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidi.exe", "README.md", "COPYING.md" -Destination $pkg
+          Copy-Item -Path "Builds/VisualStudio2022/x64/Release/ConsoleApp/receivemidispy.exe", "README.md", "COPYING.md" -Destination $pkg
           Compress-Archive -Path $pkg -DestinationPath "$pkg.zip"
           $hash = (Get-FileHash -Algorithm SHA256 "$pkg.zip").Hash.ToLower()
           Set-Content -Path "$pkg.zip.sha256" -Value "$hash  $pkg.zip" -Encoding ascii
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: receivemidi-windows-*.zip*
+          path: receivemidispy-windows-*.zip*
 
   # Requires five repository secrets (Settings -> Secrets and variables -> Actions):
   #   MACOS_CERTIFICATE      base64 of a .p12 holding BOTH the "Developer ID
@@ -92,13 +92,13 @@ jobs:
       - name: Checksum
         run: |
           cd Installers
-          zip=$(ls receivemidi-macOS-*.zip)
+          zip=$(ls receivemidispy-macOS-*.zip)
           shasum -a 256 "$zip" > "$zip.sha256"
 
       - uses: actions/upload-artifact@v7
         with:
           name: macos
-          path: Installers/receivemidi-macOS-*.zip*
+          path: Installers/receivemidispy-macOS-*.zip*
 
   release:
     name: Draft release

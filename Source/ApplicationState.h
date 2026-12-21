@@ -31,6 +31,11 @@
 class ApplicationState : public MidiInputCallback, public Timer, public MidiSpy::Listener
 {
 public:
+    // the name of this build, distinct from the official receivemidi so both
+    // can be installed side by side; the project and its files keep the
+    // official name
+    static constexpr const char* APPLICATION_NAME = "receivemidispy";
+
     ApplicationState();
     void initialise(JUCEApplicationBase& app);
     void shutdown();
