@@ -3,3 +3,4 @@
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Revue de HANDOFF-receivemidi-spy.md contre le code (MidiDataConcatenator, identifiants JUCE, build Projucer), sans code écrit
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Commandes spy et spyl (client MIDISpy, MidiSpyStream, verrou de réception, tests Spy, Makefiles/VS/jucer) ; 163 tests OK sous Linux, partie macOS non compilée, TODO-spy-macos.md pour la suite (commit 8bf9c78, 139a16e)
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Ajout de INSTALL-PROJUCER-macos.md (installation de Projucer/JUCE 9.0.6 sur Mac, archive officielle ou compilation) et renvoi depuis TODO-spy-macos.md
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Binaire renommé receivemidispy (targetName des exporters, APPLICATION_NAME, port virtuel ReceiveMIDISpy, CI/release/scripts, README, notes) pour cohabiter avec receivemidi officiel ; 163 tests OK sous Linux

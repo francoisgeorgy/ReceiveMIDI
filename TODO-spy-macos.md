@@ -72,6 +72,11 @@ ne sont pas à jour, faute de Projucer sous Linux.
     (même calcul des noms d'objets). Un écart de mise en forme se garde (c'est
     la version Projucer qui fait foi) ; un écart sur la liste des fichiers est
     à examiner ;
+  - le binaire reste `receivemidispy` (`PRODUCT_NAME` dans le `project.pbxproj`
+    principal, déjà modifié à la main ; c'est le `targetName` du `.jucer` qui
+    le fixe). Le schéma partagé `xcshareddata/xcschemes/receivemidi -
+    ConsoleApp.xcscheme` peut disparaître, car Projucer supprime ce dossier :
+    ce n'est pas grave, la CI et les commandes ci-dessous utilisent `-target` ;
   - rien d'autre. Toute modification sous `JuceLibraryCode/modules`, de version
     ou de `JUCE_APP_VERSION` signale un problème.
 - [ ] Commiter les projets régénérés, à part.
@@ -99,12 +104,12 @@ ne sont pas à jour, faute de Projucer sous Linux.
 - [ ] Lancer `./Tests/Builds/MacOSX/build/Release/ReceiveMIDITests` : tout doit
       passer. Sur Mac, le test `Spy` vérifie que `MidiSpy::isSupported()`
       renvoie `true`.
-- [ ] `./Builds/MacOSX/build/Release/receivemidi --help` affiche `spy` et `spyl`.
+- [ ] `./Builds/MacOSX/build/Release/receivemidispy --help` affiche `spy` et `spyl`.
 
 ## 4. Tests manuels
 
 Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
-`R=./Builds/MacOSX/build/Release/receivemidi` et `S=<chemin de sendmidi>`.
+`R=./Builds/MacOSX/build/Release/receivemidispy` et `S=<chemin de sendmidi>`.
 
 - [ ] **Liste** : `$R spyl` affiche les mêmes ports que `$S list`.
 - [ ] **Cas de base** : `$R spy "IAC Driver Bus 1"`, puis dans un autre terminal
@@ -203,4 +208,11 @@ d'environnement, pour un lancement local.
 - [ ] Pour une PR vers gbevin/ReceiveMIDI : ouvrir d'abord une issue (la
       dépendance à un driver installé par une autre application est un choix
       à discuter), et retirer le commit de notes de développement (`CLAUDE.md`,
-      `AGENT_LOG.md`, `HANDOFF-receivemidi-spy.md`, ce fichier).
+      `AGENT_LOG.md`, `HANDOFF-receivemidi-spy.md`, ce fichier), ainsi que le
+      commit qui renomme le binaire en `receivemidispy`.
+- [ ] Pour distribuer `receivemidispy` en paquet signé : `Scripts/build-macos.sh`
+      et `Scripts/build-windows.ps1` signent avec les identités de Uwyn, et le
+      `.pkg` garde l'identifiant `com.uwyn.receivemidi`, le même que le paquet
+      officiel. Il faut y mettre sa propre identité de signature et un
+      identifiant de paquet à soi, sinon le reçu d'installation remplacerait
+      celui de la version officielle.
