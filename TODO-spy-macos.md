@@ -205,11 +205,9 @@ d'environnement, pour un lancement local.
 - [ ] Pousser la branche une fois l'étape 2 faite, et vérifier que la CI est
       verte sur les trois plateformes. Sur le runner macOS, les tests `Spy` ne
       demandent pas le driver.
-- [ ] Pour une PR vers gbevin/ReceiveMIDI : ouvrir d'abord une issue (la
-      dépendance à un driver installé par une autre application est un choix
-      à discuter), et retirer le commit de notes de développement (`CLAUDE.md`,
-      `AGENT_LOG.md`, `HANDOFF-receivemidi-spy.md`, ce fichier), ainsi que le
-      commit qui renomme le binaire en `receivemidispy`.
+- Aucune PR vers gbevin/ReceiveMIDI n'est prévue : le mainteneur ne veut pas
+  d'une fonctionnalité réservée à macOS. `receivemidispy` reste un fork
+  permanent, avec ses notes de développement.
 - [ ] Pour distribuer `receivemidispy` en paquet signé : `Scripts/build-macos.sh`
       et `Scripts/build-windows.ps1` signent avec les identités de Uwyn, et le
       `.pkg` garde l'identifiant `com.uwyn.receivemidi`, le même que le paquet

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ReceiveMIDI is a C++ command-line tool, built on JUCE, that receives and monitors MIDI messages from MIDI devices. It is a sibling of SendMIDI and RouteMIDI, which share the same vendored JUCE modules and patches. The user-facing command reference is in `README.md`, and the JavaScript API (`js`/`jsf` commands) is in `JAVASCRIPT.md`.
 
-This fork builds the binary as `receivemidispy`, so it can be installed next to the official `receivemidi`. Only the binary name changed: the `targetName` of every exporter configuration in `receivemidi.jucer`, plus `ApplicationState::APPLICATION_NAME` for `--version`, `--help` and the MIDI client name. The project name and its build files (`receivemidi.jucer`, `receivemidi.xcodeproj`, `receivemidi.sln`) keep the official name.
+This is a permanent fork of gbevin/ReceiveMIDI: nothing is proposed upstream, because the maintainer doesn't want a macOS-only feature. It builds the binary as `receivemidispy`, so it can be installed next to the official `receivemidi`. Only the binary name changed: the `targetName` of every exporter configuration in `receivemidi.jucer`, plus `ApplicationState::APPLICATION_NAME` for `--version`, `--help` and the MIDI client name. The project name and its build files (`receivemidi.jucer`, `receivemidi.xcodeproj`, `receivemidi.sln`) keep the official name.
 
 ## Build and test
 
