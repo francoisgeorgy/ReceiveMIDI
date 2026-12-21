@@ -5,3 +5,5 @@
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Ajout de INSTALL-PROJUCER-macos.md (installation de Projucer/JUCE 9.0.6 sur Mac, archive officielle ou compilation) et renvoi depuis TODO-spy-macos.md
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Binaire renommé receivemidispy (targetName des exporters, APPLICATION_NAME, port virtuel ReceiveMIDISpy, CI/release/scripts, README, notes) pour cohabiter avec receivemidi officiel ; 163 tests OK sous Linux
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Noté qu'aucune PR vers gbevin/ReceiveMIDI n'est prévue (fork permanent) : TODO-spy-macos.md et CLAUDE.md mis à jour
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | CLAUDE.md réduit à l'essentiel (~300 mots : fork, build/tests, pièges) ; architecture, spy, tests, e2e et règles des fichiers générés déplacés dans docs/ARCHITECTURE.md
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | CLAUDE.md réduit (~150 mots) : retrait de ce qui se trouve facilement ailleurs (README, ci.yml, arborescence, ARCHITECTURE.md)
