@@ -49,14 +49,9 @@ job macOS de la CI sera rouge.
 Les `.jucer` connaissent déjà les nouveaux fichiers. Seuls les projets Xcode
 ne sont pas à jour, faute de Projucer sous Linux.
 
-- [ ] Télécharger JUCE **9.0.6**, la version des modules intégrés au dépôt, pas
-      une autre : https://github.com/juce-framework/JUCE/releases/tag/9.0.6.
-      `Projucer.app` est dans l'archive macOS.
-- [ ] Le `.jucer` principal cherche JUCE dans `../../JUCE/modules`, relatif au
-      dossier du `.jucer` : deux niveaux au-dessus du dépôt (par exemple
-      `~/JUCE` si le dépôt est `~/dev/ReceiveMIDI`). Y placer JUCE 9.0.6, ou un
-      lien symbolique. Il ne doit **pas** être dans le dépôt, sinon il risque
-      d'être commité. Dans Projucer, aucun module ne doit apparaître en rouge.
+- [ ] Installer Projucer et JUCE **9.0.6** à l'emplacement attendu (deux
+      niveaux au-dessus du dépôt, jamais dans le dépôt) en suivant
+      `INSTALL-PROJUCER-macos.md`.
 - [ ] Régénérer :
       ```sh
       P=/Applications/JUCE/Projucer.app/Contents/MacOS/Projucer   # adapter
