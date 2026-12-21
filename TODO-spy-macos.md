@@ -11,36 +11,39 @@ l'analyse de départ.
 | Client MIDISpy copié depuis le tag `MIDIMonitor_1_5_4` (commit `0982b7e`), non modifié | `ThirdParty/MIDISpy/` | fait |
 | Commandes `spy (name)` et `spyl` / `spy-list`, aide, README | `Source/ApplicationState.*`, `Source/ApplicationCommand.h`, `README.md` | compilé et testé sous Linux |
 | Interface `MidiSpy` ; `MidiSpyStream` (octets espionnés → `MidiMessage` via `MidiDataConcatenator`) ; version vide hors macOS | `Source/MidiSpy.h`, `Source/MidiSpy.cpp` | compilé et testé sous Linux |
-| Implémentation macOS (client + port MIDISpy, recherche de l'endpoint CoreMIDI) | `Source/MidiSpy_mac.mm` | **écrite, jamais compilée** |
-| Compilation du client C, via un `.m` qui l'inclut | `Source/MidiSpyClient_mac.m` | **jamais compilé** |
+| Implémentation macOS (client + port MIDISpy, recherche de l'endpoint CoreMIDI) | `Source/MidiSpy_mac.mm` | compilée sur Mac (clang des Command Line Tools), testée à la main |
+| Compilation du client C, via un `.m` qui l'inclut | `Source/MidiSpyClient_mac.m` | compilé sur Mac, sans avertissement |
 | Verrou commun à l'entrée MIDI et au spy, étiquette `[port]`, refus de `pass` sur le port espionné, suivi des ports qui apparaissent ou disparaissent | `Source/ApplicationState.cpp` | compilé et testé sous Linux (sans driver) |
 | Tests unitaires (catégorie `Spy`, 40 vérifications ; 163 au total) | `Tests/SpyTests.cpp` | passent sous Linux, en Release et en Debug |
 | Fichiers ajoutés aux `.jucer`, aux Makefiles Linux et aux projets Visual Studio | `*.jucer`, `Builds/LinuxMakefile`, `Builds/VisualStudio2022`, `Tests/Builds/...` | édités à la main ; Linux vérifié, Windows non vérifié |
-| **Projets Xcode** | `Builds/MacOSX/*.xcodeproj`, `Tests/Builds/MacOSX/*.xcodeproj` | **pas à jour** : à régénérer (étape 2) |
+| Projets Xcode | `Builds/MacOSX/*.xcodeproj`, `Tests/Builds/MacOSX/*.xcodeproj` | régénérés avec Projucer 9.0.6 (commit `995e0c3`) |
 
-Tant que l'étape 2 n'est pas faite, le build macOS échoue à l'édition des
-liens (symboles `MidiSpy` introuvables). Si la branche est poussée avant, le
-job macOS de la CI sera rouge.
+Le build n'a pas encore été fait avec `xcodebuild` : Xcode n'est pas installé
+sur le Mac (seulement les Command Line Tools). Les deux cibles ont été
+compilées et liées à la main avec clang, avec les fichiers, définitions et
+frameworks des projets Xcode générés.
 
 ## 1. Préparer le Mac
 
-- [ ] Récupérer la branche `feature/spy`. Elle n'existe que sur la machine
+- [x] Récupérer la branche `feature/spy`. Elle n'existe que sur la machine
       Linux : la pousser vers un remote à soi, ou la récupérer en SSH depuis
       le Mac
       (`git fetch ssh://<machine-linux>/pri/dev/ReceiveMIDI feature/spy:feature/spy`).
-- [ ] Vérifier que le driver est installé :
+- [x] Vérifier que le driver est installé :
       `ls ~/Library/Audio/MIDI\ Drivers/` doit contenir `MIDI Monitor.plugin`.
       Sinon, lancer MIDI Monitor une fois.
-- [ ] Vérifier la version de MIDI Monitor (menu *MIDI Monitor > About*).
+- [x] Vérifier la version de MIDI Monitor (1.5.4, app et plugin) (menu *MIDI Monitor > About*).
       Si ce n'est pas la 1.5.4, recopier les trois fichiers depuis le tag
       correspondant
       (`git ls-remote https://github.com/krevis/MIDIApps.git 'refs/tags/MIDIMonitor_*'`)
       et comparer `MIDISpyShared.h`. C'est le protocole entre le client et le
       driver : il doit correspondre au driver installé. Mettre à jour
       `ThirdParty/MIDISpy/README.md`.
-- [ ] Récupérer SendMIDI et le compiler, pour les tests manuels :
+- [x] Récupérer SendMIDI et le compiler, pour les tests manuels (fait : sendmidi
+      1.3.1 est installé dans `/usr/local/bin`) :
       `git clone https://github.com/gbevin/SendMIDI` puis le `xcodebuild` de la CI.
-- [ ] Activer le bus IAC : *Configuration audio et MIDI > Fenêtre > Studio MIDI*,
+- [x] Activer le bus IAC (un seul bus, nommé `Gestionnaire IAC Bus 1` en
+      français ; une destination virtuelle a servi de second port) : *Configuration audio et MIDI > Fenêtre > Studio MIDI*,
       double-clic sur *Gestionnaire IAC*, cocher *Le gestionnaire est en ligne*,
       avec au moins deux bus.
 
@@ -49,21 +52,21 @@ job macOS de la CI sera rouge.
 Les `.jucer` connaissent déjà les nouveaux fichiers. Seuls les projets Xcode
 ne sont pas à jour, faute de Projucer sous Linux.
 
-- [ ] Installer Projucer et JUCE **9.0.6** à l'emplacement attendu (deux
+- [x] Installer Projucer et JUCE **9.0.6** à l'emplacement attendu (deux
       niveaux au-dessus du dépôt, jamais dans le dépôt) en suivant
       `INSTALL-PROJUCER-macos.md`.
-- [ ] Régénérer :
+- [x] Régénérer :
       ```sh
       P=/Applications/JUCE/Projucer.app/Contents/MacOS/Projucer   # adapter
       "$P" --resave receivemidi.jucer
       "$P" --resave Tests/ReceiveMIDITests.jucer
       ```
-- [ ] **Tout de suite après**, restaurer les patches JUCE, que `--resave`
+- [x] **Tout de suite après**, restaurer les patches JUCE, que `--resave`
       écrase (voir `Patches/README.md`) :
       ```sh
       git checkout -- JuceLibraryCode/modules JuceLibraryCode/AppConfig.h
       ```
-- [ ] Relire `git status` et `git diff --stat`. Changements attendus :
+- [x] Relire `git status` et `git diff --stat`. Changements attendus :
   - les deux `project.pbxproj` gagnent `MidiSpy.cpp`, `MidiSpy.h`,
     `MidiSpy_mac.mm` et `MidiSpyClient_mac.m`, plus `SpyTests.cpp` pour les
     tests ;
@@ -79,18 +82,24 @@ ne sont pas à jour, faute de Projucer sous Linux.
     ce n'est pas grave, la CI et les commandes ci-dessous utilisent `-target` ;
   - rien d'autre. Toute modification sous `JuceLibraryCode/modules`, de version
     ou de `JUCE_APP_VERSION` signale un problème.
-- [ ] Commiter les projets régénérés, à part.
+  - Constaté : conforme. En plus, les `.vcxproj.filters` listent `MidiSpy_mac.mm`
+    et `MidiSpyClient_mac.m`, et le `.vcxproj` des tests corrige la casse de
+    `oboe\README.md`. Le schéma partagé est resté. Projucer réécrit les
+    `JuceLibraryCode/include_*` en CRLF : `git status` les montre modifiés,
+    mais leur contenu normalisé ne change pas (`core.autocrlf=input`).
+- [x] Commiter les projets régénérés, à part (commit `995e0c3`).
 
 ## 3. Compiler et lancer les tests unitaires
 
-- [ ] Compiler, avec les commandes de `.github/workflows/ci.yml` :
+- [ ] Compiler, avec les commandes de `.github/workflows/ci.yml` (**à faire
+      une fois Xcode installé** ; en attendant, la CI le fera au push) :
       ```sh
       xcodebuild -project Builds/MacOSX/receivemidi.xcodeproj \
         -target "receivemidi - ConsoleApp" -configuration Release SYMROOT=build build
       xcodebuild -project Tests/Builds/MacOSX/ReceiveMIDITests.xcodeproj \
         -target "ReceiveMIDITests - ConsoleApp" -configuration Release SYMROOT=build build
       ```
-- [ ] Corriger les erreurs de `Source/MidiSpy_mac.mm` et
+- [x] Corriger les erreurs de `Source/MidiSpy_mac.mm` et
       `Source/MidiSpyClient_mac.m`, jamais compilés. Points à surveiller :
   - les macros `check()`/`verify()` d'`AssertMacros.h` (désactivées par
     `__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES 0` dans le `.mm`) ;
@@ -101,28 +110,40 @@ ne sont pas à jour, faute de Projucer sous Linux.
     inclus par le `.c`. En cas d'erreur à l'édition des liens, ajouter
     `extraFrameworks="CoreServices"` à l'exporter `XCODE_MAC` des deux
     `.jucer`, puis régénérer (étape 2).
-- [ ] Lancer `./Tests/Builds/MacOSX/build/Release/ReceiveMIDITests` : tout doit
+  - Constaté : une seule erreur. `MIDISpyClient.h` tire les en-têtes système
+    après le `using namespace juce` de `JuceHeader.h`, d'où un `Nanoseconds`
+    ambigu. Corrigé en incluant l'en-tête du client avant `MidiSpy.h`
+    (commit `58da689`). Pas besoin d'ajouter `CoreServices` à l'édition des
+    liens.
+- [x] Lancer `./Tests/Builds/MacOSX/build/Release/ReceiveMIDITests` : tout doit
       passer. Sur Mac, le test `Spy` vérifie que `MidiSpy::isSupported()`
-      renvoie `true`.
-- [ ] `./Builds/MacOSX/build/Release/receivemidispy --help` affiche `spy` et `spyl`.
+      renvoie `true`. Constaté (build à la main) : 161 réussis, 0 échec ; les
+      2 vérifications de moins qu'avec Linux sont celles des plateformes sans
+      spy.
+- [x] `./Builds/MacOSX/build/Release/receivemidispy --help` affiche `spy` et `spyl`.
 
 ## 4. Tests manuels
 
 Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
 `R=./Builds/MacOSX/build/Release/receivemidispy` et `S=<chemin de sendmidi>`.
 
-- [ ] **Liste** : `$R spyl` affiche les mêmes ports que `$S list`.
-- [ ] **Cas de base** : `$R spy "IAC Driver Bus 1"`, puis dans un autre terminal
+- [x] **Liste** : `$R spyl` affiche les mêmes ports que `$S list`.
+- [x] **Cas de base** : `$R spy "IAC Driver Bus 1"`, puis dans un autre terminal
       `$S dev "IAC Driver Bus 1" on 60 100`. La ligne
-      `channel 1 note-on C3 100` s'affiche.
-- [ ] **Plusieurs messages d'un coup** :
+      `channel 1 note-on C3 100` s'affiche. Constaté, avec une réserve : au
+      tout premier lancement de la session, un message envoyé 1,5 s après le
+      démarrage s'est perdu. Non reproduit ensuite (délais de 0,3 à 3 s,
+      plusieurs essais). À surveiller : premier contact avec le driver ?
+- [x] **Plusieurs messages d'un coup** :
       `$S dev "IAC Driver Bus 1" on 60 100 on 62 100 cc 7 80 pc 5`.
       Tout s'affiche, dans l'ordre.
-- [ ] **SysEx de plus de 1 Ko** : envoyer un fichier `.syx` de quelques Ko avec
+- [x] **SysEx de plus de 1 Ko** (4 Ko, identique) : envoyer un fichier `.syx` de quelques Ko avec
       `$S dev "IAC Driver Bus 1" syf gros.syx`, recevoir avec
       `$R spy "IAC Driver Bus 1" syf recu.syx`, puis `cmp gros.syx recu.syx`.
-- [ ] **Tous les ports** : `$R spy`, puis envoyer sur deux bus IAC. Chaque ligne
-      porte le bon `[nom du port]`.
+- [x] **Tous les ports** : `$R spy`, puis envoyer sur deux bus IAC. Chaque ligne
+      porte le bon `[nom du port]`. Fait avec le bus IAC et une destination
+      virtuelle créée pendant l'exécution : `Spying on ...` à son apparition,
+      `got disconnected` à sa disparition, étiquettes correctes.
 - [ ] **Bonne destination** (le point le plus fragile du code macOS) : sur une
       interface USB à **plusieurs ports**, espionner chaque port l'un après
       l'autre et vérifier que c'est bien son trafic qui s'affiche. JUCE donne
@@ -132,11 +153,12 @@ Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
       `juce_coremidi-multi-group-endpoints-as-midi-1`). En cas d'erreur,
       afficher `MidiOutput::getAvailableDevices()` (nom + identifiant) et les
       `kMIDIPropertyUniqueID` de `MIDIGetDestination(i)` pour comparer.
-- [ ] **Destination virtuelle** : `$R virt "Dest E2E"` dans un terminal (il
+- [x] **Destination virtuelle** : `$R virt "Dest E2E"` dans un terminal (il
       crée une destination), `$R spy "Dest E2E"` dans un deuxième,
       `$S dev "Dest E2E" on 60 100` dans un troisième. Noter si le spy voit le
       trafic des destinations virtuelles : cela décide de la faisabilité d'un
-      test de bout en bout (étape 5).
+      test de bout en bout (étape 5). Constaté : **le spy voit le trafic des
+      destinations virtuelles**.
 - [ ] **Débranchement et rebranchement** : pendant `$R spy "<appareil USB>"`,
       débrancher (message `got disconnected, waiting`), rebrancher (message
       `Spying on MIDI output port`), puis vérifier que **les messages arrivent
@@ -151,20 +173,24 @@ Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
       relance tout seul). `$R spy` doit afficher le message qui demande de
       lancer MIDI Monitor et sortir avec le code 1 (`echo $?`). Remettre le
       plugin et relancer `MIDIServer`.
-- [ ] **Pass-through** : `$R spy "IAC Driver Bus 1" pass "IAC Driver Bus 1"`
+- [x] **Pass-through** : `$R spy "IAC Driver Bus 1" pass "IAC Driver Bus 1"`
       est refusé avec un message clair. `$R spy pass "IAC Driver Bus 2"` ne
       tourne pas en boucle : le bus 2 est exclu du spy, et le trafic espionné
-      sur le bus 1 est renvoyé sur le bus 2.
-- [ ] **Les deux sens** : `$R dev "<appareil>" spy "<appareil>" ts` affiche ce
+      sur le bus 1 est renvoyé sur le bus 2. Fait avec une destination
+      virtuelle à la place du bus 2 : un seul message reçu, pas de boucle.
+- [x] **Les deux sens** : `$R dev "<appareil>" spy "<appareil>" ts` affiche ce
       que l'appareil envoie (sans étiquette) et ce qu'on lui envoie
       (`[nom]`). Le soumettre à un flux dense pendant une minute (par exemple
       `while true; do $S dev "<appareil>" on 60 100 off 60 0; done`) : ni
-      plantage ni ligne entremêlée.
-- [ ] **Sortie pendant le trafic** : arrêter `$R spy ...` par Ctrl-C pendant un
+      plantage ni ligne entremêlée. Fait sur le bus IAC (qui renvoie sur son
+      entrée) pendant 20 s : 891 messages dans chaque sens, aucune ligne
+      anormale. Reste à faire avec un vrai appareil.
+- [x] **Sortie pendant le trafic** (8 fois, sous un flux de plusieurs
+      dizaines de milliers de messages par seconde) : arrêter `$R spy ...` par Ctrl-C pendant un
       flux dense, plusieurs fois. Pas de plantage.
-- [ ] **Autres options** sur des messages espionnés : `bpm` (avec une horloge
+- [x] **Autres options** (`bpm` avec `sendmidi clock 120`) sur des messages espionnés : `bpm` (avec une horloge
       MIDI venant d'un séquenceur), `js "..."`, `nn`, `hex`, `dump`, `q`.
-- [ ] **Build signé** : le projet active le hardened runtime. Signer en ad hoc
+- [x] **Build signé** (aucun entitlement nécessaire) : le projet active le hardened runtime. Signer en ad hoc
       (`codesign -s - -f --options runtime <binaire>`) puis relancer le cas de
       base, pour vérifier que l'accès au `CFMessagePort` du driver ne demande
       pas d'entitlement. `Scripts/build-macos.sh` signe avec l'identité Uwyn :
