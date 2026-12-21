@@ -247,6 +247,12 @@
     <ClCompile Include="..\..\..\Source\MidiSpy.cpp">
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Source\MidiSpy_mac.mm">
+      <Filter>ReceiveMIDITests\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Source\MidiSpyClient_mac.m">
+      <Filter>ReceiveMIDITests\Source</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\Source\MpeProfileNegotation.cpp">
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClCompile>

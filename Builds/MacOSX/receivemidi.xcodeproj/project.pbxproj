@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		04E2A6ADA69CA307231B57D6 /* MidiSpyClient_mac.m */ = {isa = PBXBuildFile; fileRef = 03E5FBB87A36789BCCD4B808; };
 		07D003296AAD48C717CA6983 /* ApplicationCommand.cpp */ = {isa = PBXBuildFile; fileRef = BA15E7A2E5D90E5340273E40; };
 		08A5E7A6A0B3F06A21DF7BC3 /* include_juce_core.mm */ = {isa = PBXBuildFile; fileRef = 7DD493C8E6F3B7C63C78F6DE; };
 		1330034E064060B895F6F5F0 /* AudioToolbox.framework */ = {isa = PBXBuildFile; fileRef = 5D3F4C219DB9D465708B6231; };
@@ -25,7 +26,9 @@
 		856575A9167E53A7DAA3DB44 /* CoreAudio.framework */ = {isa = PBXBuildFile; fileRef = 39BBB61E6B2796DB8C72B46D; };
 		86E9EB6AA83FB2C7738F9B8C /* Security.framework */ = {isa = PBXBuildFile; fileRef = C9F8D0428E730A57BD28709B; };
 		963D7D369E973DFC79F8D613 /* ConsoleApp */ = {isa = PBXBuildFile; fileRef = 92335890AFA077CA46856B96; };
+		9976A1CB1B7441E762683084 /* MidiSpy.cpp */ = {isa = PBXBuildFile; fileRef = C50D49989014AD813E490220; };
 		9B0F8BACA6BC3E1F951394D8 /* include_juce_audio_devices.mm */ = {isa = PBXBuildFile; fileRef = E36ADE62396919C537A4D356; };
+		9FE51D14145293BDCF579CF6 /* MidiSpy_mac.mm */ = {isa = PBXBuildFile; fileRef = 1C0C7D59F25E7DC53B1A707F; };
 		AADC62C5B9CB859326A74332 /* include_juce_events.mm */ = {isa = PBXBuildFile; fileRef = F0AC19E3023CA8E85D590A1B; };
 		C5B95C13C84DC7EA7C5E5D7A /* Cocoa.framework */ = {isa = PBXBuildFile; fileRef = 8C841A693EA83A57B62FDF16; };
 		D4F7D60310DC87B21D945D6B /* include_juce_javascript.cpp */ = {isa = PBXBuildFile; fileRef = 8B8DF497E309272C6AAA9FE3; };
@@ -38,9 +41,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		03E5FBB87A36789BCCD4B808 /* MidiSpyClient_mac.m */ /* MidiSpyClient_mac.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = MidiSpyClient_mac.m; path = ../../Source/MidiSpyClient_mac.m; sourceTree = SOURCE_ROOT; };
 		07349D8481B1ED49EE53EB64 /* Foundation.framework */ /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		08ACADE6BD3415FD33BA447B /* include_juce_data_structures.mm */ /* include_juce_data_structures.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = include_juce_data_structures.mm; path = ../../JuceLibraryCode/include_juce_data_structures.mm; sourceTree = SOURCE_ROOT; };
 		0EA7D22FC0F58287B3D3909D /* include_juce_core_CompilationTime.cpp */ /* include_juce_core_CompilationTime.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = include_juce_core_CompilationTime.cpp; path = ../../JuceLibraryCode/include_juce_core_CompilationTime.cpp; sourceTree = SOURCE_ROOT; };
+		1C0C7D59F25E7DC53B1A707F /* MidiSpy_mac.mm */ /* MidiSpy_mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = MidiSpy_mac.mm; path = ../../Source/MidiSpy_mac.mm; sourceTree = SOURCE_ROOT; };
 		21797EC5FAA9C2DC6DD2B3EF /* ScriptUtilClass.cpp */ /* ScriptUtilClass.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = ScriptUtilClass.cpp; path = ../../Source/ScriptUtilClass.cpp; sourceTree = SOURCE_ROOT; };
 		24749B444222A65B40FE5D2E /* JuceHeader.h */ /* JuceHeader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = JuceHeader.h; path = ../../JuceLibraryCode/JuceHeader.h; sourceTree = SOURCE_ROOT; };
 		28F1F23438CA15D2AF8C89C3 /* ApplicationState.cpp */ /* ApplicationState.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = ApplicationState.cpp; path = ../../Source/ApplicationState.cpp; sourceTree = SOURCE_ROOT; };
@@ -71,6 +76,7 @@
 		BA15E7A2E5D90E5340273E40 /* ApplicationCommand.cpp */ /* ApplicationCommand.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = ApplicationCommand.cpp; path = ../../Source/ApplicationCommand.cpp; sourceTree = SOURCE_ROOT; };
 		BC898F0BA43B56118F3015D2 /* include_juce_audio_basics.mm */ /* include_juce_audio_basics.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = include_juce_audio_basics.mm; path = ../../JuceLibraryCode/include_juce_audio_basics.mm; sourceTree = SOURCE_ROOT; };
 		BF812B73A42627ED8AD203EA /* CoreMIDI.framework */ /* CoreMIDI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT; };
+		C50D49989014AD813E490220 /* MidiSpy.cpp */ /* MidiSpy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = MidiSpy.cpp; path = ../../Source/MidiSpy.cpp; sourceTree = SOURCE_ROOT; };
 		C534880FAE5279997B40DB22 /* ConsoleApp.entitlements */ /* ConsoleApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = ConsoleApp.entitlements; path = ConsoleApp.entitlements; sourceTree = SOURCE_ROOT; };
 		C70C6063AC097C5848BB449E /* ScriptMidiMessageClass.h */ /* ScriptMidiMessageClass.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = ScriptMidiMessageClass.h; path = ../../Source/ScriptMidiMessageClass.h; sourceTree = SOURCE_ROOT; };
 		C9F8D0428E730A57BD28709B /* Security.framework */ /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
@@ -85,6 +91,7 @@
 		E4C8EEEE325689D7C180CC52 /* juce_audio_basics */ /* juce_audio_basics */ = {isa = PBXFileReference; lastKnownFileType = folder; name = juce_audio_basics; path = ../../JuceLibraryCode/modules/juce_audio_basics; sourceTree = SOURCE_ROOT; };
 		F0AC19E3023CA8E85D590A1B /* include_juce_events.mm */ /* include_juce_events.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = include_juce_events.mm; path = ../../JuceLibraryCode/include_juce_events.mm; sourceTree = SOURCE_ROOT; };
 		F49CC32851912CFDB16D532C /* MpeProfileNegotiation.h */ /* MpeProfileNegotiation.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = MpeProfileNegotiation.h; path = ../../Source/MpeProfileNegotiation.h; sourceTree = SOURCE_ROOT; };
+		FE89527560E664955156A711 /* MidiSpy.h */ /* MidiSpy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = MidiSpy.h; path = ../../Source/MidiSpy.h; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -172,6 +179,10 @@
 				B3F525C4B60601DCE10BD37C,
 				406B782DC08E1F049F1376E0,
 				B2451D1DBA700503A8FEDC18,
+				C50D49989014AD813E490220,
+				FE89527560E664955156A711,
+				1C0C7D59F25E7DC53B1A707F,
+				03E5FBB87A36789BCCD4B808,
 				72686C5762C0131F6547BE59,
 				F49CC32851912CFDB16D532C,
 				3973848B1FB155637755C9F9,
@@ -283,6 +294,9 @@
 				07D003296AAD48C717CA6983,
 				6880B81F73F0FA7247CF39DD,
 				2BA07F2CF2B004870E08CD28,
+				9976A1CB1B7441E762683084,
+				9FE51D14145293BDCF579CF6,
+				04E2A6ADA69CA307231B57D6,
 				65C195657857F267C7A346F5,
 				733F39336A3BA81575DD317E,
 				39B2279B8530BBC87FA033F9,

@@ -1625,7 +1625,7 @@
     <None Include="..\..\..\JuceLibraryCode\modules\juce_audio_devices\native\oboe\src\common\README.md"/>
     <None Include="..\..\..\JuceLibraryCode\modules\juce_audio_devices\native\oboe\src\flowgraph\resampler\README.md"/>
     <None Include="..\..\..\JuceLibraryCode\modules\juce_audio_devices\native\oboe\CMakeLists.txt"/>
-    <None Include="..\..\..\JuceLibraryCode\modules\juce_audio_devices\native\oboe\readme.md"/>
+    <None Include="..\..\..\JuceLibraryCode\modules\juce_audio_devices\native\oboe\README.md"/>
     <None Include="..\..\..\JuceLibraryCode\modules\juce_core\native\java\README.txt"/>
     <None Include="..\..\..\JuceLibraryCode\modules\juce_core\zip\zlib\JUCE_UPSTREAM.txt"/>
     <None Include="..\..\..\JuceLibraryCode\modules\juce_javascript\choc\JUCE_UPSTREAM.txt"/>
