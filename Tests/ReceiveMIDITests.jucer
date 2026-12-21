@@ -17,6 +17,14 @@
             file="../Source/ApplicationState.h"/>
       <FILE id="src005" name="DisplayState.h" compile="0" resource="0"
             file="../Source/DisplayState.h"/>
+      <FILE id="src016" name="MidiSpy.cpp" compile="1" resource="0"
+            file="../Source/MidiSpy.cpp"/>
+      <FILE id="src017" name="MidiSpy.h" compile="0" resource="0"
+            file="../Source/MidiSpy.h"/>
+      <FILE id="src018" name="MidiSpy_mac.mm" compile="1" resource="0"
+            file="../Source/MidiSpy_mac.mm"/>
+      <FILE id="src019" name="MidiSpyClient_mac.m" compile="1" resource="0"
+            file="../Source/MidiSpyClient_mac.m"/>
       <FILE id="src006" name="MpeProfileNegotation.cpp" compile="1" resource="0"
             file="../Source/MpeProfileNegotation.cpp"/>
       <FILE id="src007" name="MpeProfileNegotiation.h" compile="0" resource="0"
@@ -42,6 +50,7 @@
       <FILE id="tst001" name="TestRunner.cpp" compile="1" resource="0" file="TestRunner.cpp"/>
       <FILE id="tst002" name="ReceiveTests.cpp" compile="1" resource="0" file="ReceiveTests.cpp"/>
       <FILE id="tst003" name="ParsingTests.cpp" compile="1" resource="0" file="ParsingTests.cpp"/>
+      <FILE id="tst004" name="SpyTests.cpp" compile="1" resource="0" file="SpyTests.cpp"/>
     </GROUP>
   </MAINGROUP>
   <EXPORTFORMATS>

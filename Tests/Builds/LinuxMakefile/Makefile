@@ -74,6 +74,7 @@ endif
 OBJECTS_CONSOLEAPP := \
   $(JUCE_OBJDIR)/ApplicationCommand_76f77315.o \
   $(JUCE_OBJDIR)/ApplicationState_c736e69b.o \
+  $(JUCE_OBJDIR)/MidiSpy_f4fdc32b.o \
   $(JUCE_OBJDIR)/MpeProfileNegotation_7bf75821.o \
   $(JUCE_OBJDIR)/ScriptMidiMessageClass_3119217.o \
   $(JUCE_OBJDIR)/ScriptOscClass_3ed124de.o \
@@ -82,6 +83,7 @@ OBJECTS_CONSOLEAPP := \
   $(JUCE_OBJDIR)/TestRunner_6696edd7.o \
   $(JUCE_OBJDIR)/ReceiveTests_8f543673.o \
   $(JUCE_OBJDIR)/ParsingTests_ed594946.o \
+  $(JUCE_OBJDIR)/SpyTests_b4befba.o \
   $(JUCE_OBJDIR)/include_juce_audio_basics_8a4e984a.o \
   $(JUCE_OBJDIR)/include_juce_audio_devices_63111d02.o \
   $(JUCE_OBJDIR)/include_juce_core_f26d17db.o \
@@ -114,6 +116,11 @@ $(JUCE_OBJDIR)/ApplicationCommand_76f77315.o: ../../../Source/ApplicationCommand
 $(JUCE_OBJDIR)/ApplicationState_c736e69b.o: ../../../Source/ApplicationState.cpp
 	-$(V_AT)mkdir -p $(@D)
 	@echo "Compiling ApplicationState.cpp"
+	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_CONSOLEAPP) $(JUCE_CFLAGS_CONSOLEAPP) -o "$@" -c "$<"
+
+$(JUCE_OBJDIR)/MidiSpy_f4fdc32b.o: ../../../Source/MidiSpy.cpp
+	-$(V_AT)mkdir -p $(@D)
+	@echo "Compiling MidiSpy.cpp"
 	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_CONSOLEAPP) $(JUCE_CFLAGS_CONSOLEAPP) -o "$@" -c "$<"
 
 $(JUCE_OBJDIR)/MpeProfileNegotation_7bf75821.o: ../../../Source/MpeProfileNegotation.cpp
@@ -154,6 +161,11 @@ $(JUCE_OBJDIR)/ReceiveTests_8f543673.o: ../../ReceiveTests.cpp
 $(JUCE_OBJDIR)/ParsingTests_ed594946.o: ../../ParsingTests.cpp
 	-$(V_AT)mkdir -p $(@D)
 	@echo "Compiling ParsingTests.cpp"
+	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_CONSOLEAPP) $(JUCE_CFLAGS_CONSOLEAPP) -o "$@" -c "$<"
+
+$(JUCE_OBJDIR)/SpyTests_b4befba.o: ../../SpyTests.cpp
+	-$(V_AT)mkdir -p $(@D)
+	@echo "Compiling SpyTests.cpp"
 	$(V_AT)$(CXX) $(JUCE_CXXFLAGS) $(JUCE_CPPFLAGS_CONSOLEAPP) $(JUCE_CFLAGS_CONSOLEAPP) -o "$@" -c "$<"
 
 $(JUCE_OBJDIR)/include_juce_audio_basics_8a4e984a.o: ../../JuceLibraryCode/include_juce_audio_basics.cpp

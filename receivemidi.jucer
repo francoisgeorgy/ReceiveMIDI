@@ -17,6 +17,11 @@
             file="Source/ApplicationState.h"/>
       <FILE id="bbj9mA" name="DisplayState.h" compile="0" resource="0" file="Source/DisplayState.h"/>
       <FILE id="hGRRus" name="Main.cpp" compile="1" resource="0" file="Source/Main.cpp"/>
+      <FILE id="sPy001" name="MidiSpy.cpp" compile="1" resource="0" file="Source/MidiSpy.cpp"/>
+      <FILE id="sPy002" name="MidiSpy.h" compile="0" resource="0" file="Source/MidiSpy.h"/>
+      <FILE id="sPy003" name="MidiSpy_mac.mm" compile="1" resource="0" file="Source/MidiSpy_mac.mm"/>
+      <FILE id="sPy004" name="MidiSpyClient_mac.m" compile="1" resource="0"
+            file="Source/MidiSpyClient_mac.m"/>
       <FILE id="dcYqFP" name="MpeProfileNegotation.cpp" compile="1" resource="0"
             file="Source/MpeProfileNegotation.cpp"/>
       <FILE id="lNEBkp" name="MpeProfileNegotiation.h" compile="0" resource="0"

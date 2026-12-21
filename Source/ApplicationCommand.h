@@ -29,6 +29,8 @@ enum CommandIndex
     DEVICE,
     VIRTUAL,
     PASSTHROUGH,
+    SPY,
+    SPY_LIST,
     TXTFILE,
     DECIMAL,
     HEXADECIMAL,

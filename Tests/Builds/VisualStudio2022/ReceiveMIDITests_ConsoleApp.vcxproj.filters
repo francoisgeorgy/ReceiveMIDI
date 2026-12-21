@@ -244,6 +244,9 @@
     <ClCompile Include="..\..\..\Source\ApplicationState.cpp">
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Source\MidiSpy.cpp">
+      <Filter>ReceiveMIDITests\Source</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\Source\MpeProfileNegotation.cpp">
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClCompile>
@@ -266,6 +269,9 @@
       <Filter>ReceiveMIDITests\Tests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\ParsingTests.cpp">
+      <Filter>ReceiveMIDITests\Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\SpyTests.cpp">
       <Filter>ReceiveMIDITests\Tests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\JuceLibraryCode\modules\juce_audio_basics\audio_play_head\juce_AudioPlayHead.cpp">
@@ -1354,6 +1360,9 @@
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Source\DisplayState.h">
+      <Filter>ReceiveMIDITests\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Source\MidiSpy.h">
       <Filter>ReceiveMIDITests\Source</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Source\MpeProfileNegotiation.h">

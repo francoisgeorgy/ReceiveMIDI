@@ -149,6 +149,7 @@
     <ClCompile Include="..\..\Source\ApplicationCommand.cpp"/>
     <ClCompile Include="..\..\Source\ApplicationState.cpp"/>
     <ClCompile Include="..\..\Source\Main.cpp"/>
+    <ClCompile Include="..\..\Source\MidiSpy.cpp"/>
     <ClCompile Include="..\..\Source\MpeProfileNegotation.cpp"/>
     <ClCompile Include="..\..\Source\ScriptMidiMessageClass.cpp"/>
     <ClCompile Include="..\..\Source\ScriptOscClass.cpp"/>
@@ -1173,6 +1174,7 @@
     <ClInclude Include="..\..\Source\ApplicationCommand.h"/>
     <ClInclude Include="..\..\Source\ApplicationState.h"/>
     <ClInclude Include="..\..\Source\DisplayState.h"/>
+    <ClInclude Include="..\..\Source\MidiSpy.h"/>
     <ClInclude Include="..\..\Source\MpeProfileNegotiation.h"/>
     <ClInclude Include="..\..\Source\ScriptMidiMessageClass.h"/>
     <ClInclude Include="..\..\Source\ScriptOscClass.h"/>

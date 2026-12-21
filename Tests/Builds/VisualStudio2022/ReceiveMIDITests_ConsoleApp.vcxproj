@@ -148,6 +148,7 @@
   <ItemGroup>
     <ClCompile Include="..\..\..\Source\ApplicationCommand.cpp"/>
     <ClCompile Include="..\..\..\Source\ApplicationState.cpp"/>
+    <ClCompile Include="..\..\..\Source\MidiSpy.cpp"/>
     <ClCompile Include="..\..\..\Source\MpeProfileNegotation.cpp"/>
     <ClCompile Include="..\..\..\Source\ScriptMidiMessageClass.cpp"/>
     <ClCompile Include="..\..\..\Source\ScriptOscClass.cpp"/>
@@ -156,6 +157,7 @@
     <ClCompile Include="..\..\TestRunner.cpp"/>
     <ClCompile Include="..\..\ReceiveTests.cpp"/>
     <ClCompile Include="..\..\ParsingTests.cpp"/>
+    <ClCompile Include="..\..\SpyTests.cpp"/>
     <ClCompile Include="..\..\..\JuceLibraryCode\modules\juce_audio_basics\audio_play_head\juce_AudioPlayHead.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
@@ -1175,6 +1177,7 @@
     <ClInclude Include="..\..\..\Source\ApplicationCommand.h"/>
     <ClInclude Include="..\..\..\Source\ApplicationState.h"/>
     <ClInclude Include="..\..\..\Source\DisplayState.h"/>
+    <ClInclude Include="..\..\..\Source\MidiSpy.h"/>
     <ClInclude Include="..\..\..\Source\MpeProfileNegotiation.h"/>
     <ClInclude Include="..\..\..\Source\ScriptMidiMessageClass.h"/>
     <ClInclude Include="..\..\..\Source\ScriptOscClass.h"/>

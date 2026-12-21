@@ -19,14 +19,16 @@
 #pragma once
 
 #include <deque>
+#include <functional>
 
 #include "JuceHeader.h"
 
 #include "ApplicationCommand.h"
+#include "MidiSpy.h"
 #include "MpeProfileNegotiation.h"
 #include "ScriptMidiMessageClass.h"
 
-class ApplicationState : public MidiInputCallback, public Timer
+class ApplicationState : public MidiInputCallback, public Timer, public MidiSpy::Listener
 {
 public:
     ApplicationState();
@@ -45,6 +47,14 @@ public:
     // ignoring case; returns -1 when nothing matches
     static int matchDeviceIndex(const Array<MidiDeviceInfo>& devices, const String& name);
 
+    // the MIDI output ports to spy on: the one the name refers to (matched like
+    // above), or all of them when the name is empty; never the excluded one,
+    // which is the pass-through port, since spying on it would feed every
+    // message back to it
+    static Array<MidiDeviceInfo> spyTargets(const Array<MidiDeviceInfo>& available,
+                                            const String& name,
+                                            const String& excludedIdentifier);
+
     uint8 asNoteNumber(String value) const;
     uint8 asDecOrHex7BitValue(String value) const;
     uint16 asDecOrHex14BitValue(String value) const;
@@ -58,6 +68,11 @@ public:
     void configure(const StringArray& params);
     void configureLine(const String& line);
     String receive(const MidiMessage& msg);
+    // the same for a message spied on the given MIDI output port
+    String receiveSpied(const MidiDeviceInfo& destination, const MidiMessage& msg);
+
+    // receives what is spied on MIDI output ports, on the spy's thread
+    void spiedMessage(const MidiDeviceInfo& destination, const MidiMessage& msg) override;
 
     MidiRPNDetector rpnDetector_;
     MidiRPNMessage rpnMsg_;
@@ -77,8 +92,12 @@ private:
     void parseParameters(StringArray& parameters);
     void parseFile(File file);
     void handleIncomingMidiMessage(MidiInput*, const MidiMessage& msg) override;
+    void processMessage(const MidiMessage& msg);
+    String captureOutput(const std::function<void()>& receiveMessage);
+    bool startSpying();
+    void refreshSpyConnections(bool report);
     void dumpMessage(const MidiMessage& msg) const;
-    void outputTimestamp() const;
+    void outputLinePrefix() const;
     double measureClockBpm(double now) const;
     bool updateShownClockBpm(double bpm, double now) const;
     void outputClockTempo(double now) const;
@@ -135,4 +154,24 @@ private:
     std::unique_ptr<MpeProfileNegotiation> mpeProfile_;
 
     std::unique_ptr<FileOutputStream> sysexOutput_;
+
+    // a MIDI input and the spy deliver messages on different threads, and
+    // receiving changes shared state (the RPN detector, the last CC values,
+    // the script engine, the tempo readout), so one message is handled at a
+    // time
+    CriticalSection receiveLock_;
+    // the name of the spied port to print before the message being handled,
+    // empty for messages from the MIDI input
+    String sourceLabel_;
+
+    // an input port is set up (dev or virt), so spied messages need a label
+    bool inputConfigured_ { false };
+    bool spyRequested_ { false };
+    // the port to spy on, or empty to spy on all of them
+    String spyName_;
+    bool spyWaitingReported_ { false };
+    StringArray spyUnreachable_;
+    // last, so it is destroyed first and no spied message arrives while the
+    // rest is being torn down
+    std::unique_ptr<MidiSpy> spy_;
 };

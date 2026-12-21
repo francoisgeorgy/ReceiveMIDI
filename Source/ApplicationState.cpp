@@ -122,6 +122,8 @@ ApplicationState::ApplicationState()
     commands_.add({"virt",  "virtual",                  VIRTUAL,              -1, {"(name)"},           {"Use virtual MIDI port with optional name (Linux/macOS)"}});
     commands_.add({"pass",  "pass-through",             PASSTHROUGH,           1, {"name"},             {"Set name of MIDI output port for MIDI pass-through"}});
     commands_.add({"list",  "",                         LIST,                  0, {""},                 {"Lists the MIDI input ports"}});
+    commands_.add({"spy",   "",                         SPY,                  -1, {"(name)"},           {"Spy on what applications send to this MIDI output port, or to all of them (macOS)"}});
+    commands_.add({"spyl",  "spy-list",                 SPY_LIST,              0, {""},                 {"Lists the MIDI output ports that can be spied on (macOS)"}});
     commands_.add({"file",  "",                         TXTFILE,               1, {"path"},             {"Loads commands from the specified program file"}});
     commands_.add({"dec",   "decimal",                  DECIMAL,               0, {""},                 {"Interpret the next numbers as decimals by default"}});
     commands_.add({"hex",   "hexadecimal",              HEXADECIMAL,           0, {""},                 {"Interpret the next numbers as hexadecimals by default"}});
@@ -236,6 +238,14 @@ void ApplicationState::initialise(JUCEApplicationBase& app)
         }
     }
     
+    // the spy starts once all the commands are known, so it can tell whether
+    // it would spy on the pass-through port, whichever comes first
+    if (spyRequested_ && !startSpying())
+    {
+        app.systemRequestedQuit();
+        return;
+    }
+
     if (cmdLineParams.isEmpty())
     {
         printUsage();
@@ -304,6 +314,151 @@ int ApplicationState::matchDeviceIndex(const Array<MidiDeviceInfo>& devices, con
     return -1;
 }
 
+Array<MidiDeviceInfo> ApplicationState::spyTargets(const Array<MidiDeviceInfo>& available,
+                                                   const String& name,
+                                                   const String& excludedIdentifier)
+{
+    auto allowed = [&excludedIdentifier](const MidiDeviceInfo& device)
+    {
+        return excludedIdentifier.isEmpty() || device.identifier != excludedIdentifier;
+    };
+
+    Array<MidiDeviceInfo> targets;
+    if (name.isEmpty())
+    {
+        for (auto&& device : available)
+        {
+            if (allowed(device))
+            {
+                targets.add(device);
+            }
+        }
+    }
+    else
+    {
+        // matched against all the ports, so a numbered name like "Port (2)"
+        // means the same port as in the list of ports
+        auto index = matchDeviceIndex(available, name);
+        if (index >= 0 && allowed(available[index]))
+        {
+            targets.add(available[index]);
+        }
+    }
+    return targets;
+}
+
+bool ApplicationState::startSpying()
+{
+    auto fail = [](const String& message)
+    {
+        std::cerr << message << std::endl;
+        JUCEApplicationBase::getInstance()->setApplicationReturnValue(EXIT_FAILURE);
+        return false;
+    };
+
+    if (!MidiSpy::isSupported())
+    {
+        return fail("Spying on MIDI output ports is only supported on macOS");
+    }
+
+    // everything sent to the pass-through port would be spied on and sent to
+    // it again, without end; spying on all ports leaves that one out instead
+    if (midiPass_ && spyName_.isNotEmpty())
+    {
+        auto available = MidiSpy::availableDestinations();
+        auto index = matchDeviceIndex(available, spyName_);
+        if (index >= 0 && available[index].identifier == midiPass_->getIdentifier())
+        {
+            return fail("Can't spy on MIDI output port \"" + available[index].name + "\", it's also the pass-through port");
+        }
+    }
+
+    String error;
+    spy_ = MidiSpy::create(*this, error);
+    if (spy_ == nullptr)
+    {
+        return fail(error);
+    }
+
+    refreshSpyConnections(false);
+    return true;
+}
+
+void ApplicationState::refreshSpyConnections(bool report)
+{
+    auto available = MidiSpy::availableDestinations();
+    auto contains = [](const Array<MidiDeviceInfo>& devices, const String& identifier)
+    {
+        for (auto&& device : devices)
+        {
+            if (device.identifier == identifier)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    const bool named = spyName_.isNotEmpty();
+
+    for (auto&& destination : spy_->connectedDestinations())
+    {
+        if (!contains(available, destination.identifier))
+        {
+            spy_->disconnect(destination);
+            std::cerr << "MIDI output port \"" << destination.name << "\" got disconnected"
+                      << (named ? ", waiting" : "") << std::endl;
+            spyWaitingReported_ = named;
+        }
+    }
+
+    // a port that went away and came back gets another try
+    for (int i = spyUnreachable_.size(); --i >= 0;)
+    {
+        if (!contains(available, spyUnreachable_[i]))
+        {
+            spyUnreachable_.remove(i);
+        }
+    }
+
+    auto connected = spy_->connectedDestinations();
+    if (named && !connected.isEmpty())
+    {
+        // the spy stays on the port it found as long as that is there, like
+        // the MIDI input does
+        return;
+    }
+
+    auto passIdentifier = midiPass_ ? midiPass_->getIdentifier() : String();
+    for (auto&& destination : spyTargets(available, spyName_, passIdentifier))
+    {
+        if (contains(connected, destination.identifier) || spyUnreachable_.contains(destination.identifier))
+        {
+            continue;
+        }
+
+        if (spy_->connect(destination))
+        {
+            if (report)
+            {
+                std::cerr << "Spying on MIDI output port \"" << destination.name << "\"" << std::endl;
+            }
+            spyWaitingReported_ = false;
+        }
+        else
+        {
+            std::cerr << "Couldn't spy on MIDI output port \"" << destination.name << "\"" << std::endl;
+            spyUnreachable_.add(destination.identifier);
+            spyWaitingReported_ = named;
+        }
+    }
+
+    if (named && !spyWaitingReported_ && spy_->connectedDestinations().isEmpty())
+    {
+        std::cerr << "Couldn't find MIDI output port \"" << spyName_ << "\" to spy on, waiting" << std::endl;
+        spyWaitingReported_ = true;
+    }
+}
+
 bool ApplicationState::isMidiInDeviceAvailable(const String& identifier)
 {
     // the identifier stays unique even when several ports share a name, so
@@ -336,10 +491,18 @@ void ApplicationState::timerCallback()
             std::cerr << "Connected to MIDI input port \"" << fullMidiInName_ << "\"" << std::endl;
         }
     }
+
+    if (spy_)
+    {
+        refreshSpyConnections(true);
+    }
 }
 
 void ApplicationState::shutdown()
 {
+    // no spied message may arrive once the SysEx file is closed
+    spy_.reset();
+
     if (sysexOutput_)
     {
         sysexOutput_->flush();
@@ -485,6 +648,30 @@ void ApplicationState::parseFile(File file)
 
 void ApplicationState::handleIncomingMidiMessage(MidiInput*, const MidiMessage& msg)
 {
+    const ScopedLock lock(receiveLock_);
+    sourceLabel_.clear();
+    processMessage(msg);
+}
+
+void ApplicationState::spiedMessage(const MidiDeviceInfo& destination, const MidiMessage& msg)
+{
+    const ScopedLock lock(receiveLock_);
+    // the port name tells the messages apart when they can come from several
+    // ports, or from the MIDI input too
+    if (spyName_.isEmpty() || inputConfigured_)
+    {
+        sourceLabel_ = destination.name;
+    }
+    else
+    {
+        sourceLabel_.clear();
+    }
+    processMessage(msg);
+    sourceLabel_.clear();
+}
+
+void ApplicationState::processMessage(const MidiMessage& msg)
+{
     DisplayState display;
 
     // the detector is stateful, so a message is parsed once and the filters
@@ -563,7 +750,7 @@ void ApplicationState::configureLine(const String& line)
     configure(parseLineAsParameters(line));
 }
 
-String ApplicationState::receive(const MidiMessage& msg)
+String ApplicationState::captureOutput(const std::function<void()>& receiveMessage)
 {
     // capture what the normal receive path prints for this one message; a
     // capture is not a terminal, so the tempo readout always uses its line
@@ -572,13 +759,23 @@ String ApplicationState::receive(const MidiMessage& msg)
     bpmInteractive_ = false;
     std::ostringstream captured;
     auto* previous = std::cout.rdbuf(captured.rdbuf());
-    handleIncomingMidiMessage(nullptr, msg);
+    receiveMessage();
     std::cout.rdbuf(previous);
     bpmInteractive_ = wasInteractive;
     return captured.str();
 }
 
-void ApplicationState::outputTimestamp() const
+String ApplicationState::receive(const MidiMessage& msg)
+{
+    return captureOutput([&] { handleIncomingMidiMessage(nullptr, msg); });
+}
+
+String ApplicationState::receiveSpied(const MidiDeviceInfo& destination, const MidiMessage& msg)
+{
+    return captureOutput([&] { spiedMessage(destination, msg); });
+}
+
+void ApplicationState::outputLinePrefix() const
 {
     if (timestampOutput_)
     {
@@ -587,6 +784,10 @@ void ApplicationState::outputTimestamp() const
         << String(t.getMinutes()).paddedLeft('0', 2) << ":"
         << String(t.getSeconds()).paddedLeft('0', 2) << "."
         << String(t.getMilliseconds()).paddedLeft('0', 3) << "   ";
+    }
+    if (sourceLabel_.isNotEmpty())
+    {
+        std::cout << "[" << sourceLabel_ << "]   ";
     }
 }
 
@@ -713,7 +914,7 @@ void ApplicationState::outputClockTempo(double now) const
         {
             lastBpmTime_ = now;
             std::cout << '\r';
-            outputTimestamp();
+            outputLinePrefix();
             // the spaces erase leftovers of a longer previous value, the
             // backspaces put the cursor right back after the digits
             std::cout << "bpm " << (int)lastPrintedBpm_ << "  \b\b" << std::flush;
@@ -727,7 +928,7 @@ void ApplicationState::outputClockTempo(double now) const
         if (changed || now - lastBpmTime_ > 2.0)
         {
             lastBpmTime_ = now;
-            outputTimestamp();
+            outputLinePrefix();
             std::cout << "bpm " << (int)lastPrintedBpm_ << std::endl;
         }
     }
@@ -758,7 +959,7 @@ void ApplicationState::outputMessage(const MidiMessage& msg, DisplayState& displ
         }
     }
 
-    outputTimestamp();
+    outputLinePrefix();
 
     if (msg.isNoteOn())
     {
@@ -999,11 +1200,13 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             break;
         case DEVICE:
         {
+            inputConfigured_ = true;
             openInputDevice(cmd.opts_[0]);
             break;
         }
         case VIRTUAL:
         {
+            inputConfigured_ = true;
 #if (JUCE_LINUX || JUCE_MAC)
             String name = DEFAULT_VIRTUAL_NAME;
             if (cmd.opts_.size())
@@ -1033,6 +1236,27 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             midiPass_ = openOutputDevice(cmd.opts_[0]);
             break;
         }
+        case SPY:
+            // the spy itself starts once all the commands are parsed, see
+            // initialise()
+            spyRequested_ = true;
+            spyName_ = cmd.opts_.isEmpty() ? String() : cmd.opts_[0];
+            break;
+        case SPY_LIST:
+            if (MidiSpy::isSupported())
+            {
+                for (auto&& name : displayNames(MidiSpy::availableDestinations()))
+                {
+                    std::cout << name << std::endl;
+                }
+            }
+            else
+            {
+                std::cerr << "Spying on MIDI output ports is only supported on macOS" << std::endl;
+                JUCEApplicationBase::getInstance()->setApplicationReturnValue(EXIT_FAILURE);
+            }
+            JUCEApplicationBase::getInstance()->systemRequestedQuit();
+            break;
         case TXTFILE:
         {
             String path(cmd.opts_[0]);

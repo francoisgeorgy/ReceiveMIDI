@@ -45,6 +45,9 @@ These are all the supported commands:
   virt  (name)   Use virtual MIDI port with optional name (Linux/macOS)
   pass  name     Set name of MIDI output port for MIDI pass-through
   list           Lists the MIDI input ports
+  spy   (name)   Spy on what applications send to this MIDI output port, or to
+                 all of them (macOS)
+  spyl           Lists the MIDI output ports that can be spied on (macOS)
   file  path     Loads commands from the specified program file
   dec            Interpret the next numbers as decimals by default
   hex            Interpret the next numbers as hexadecimals by default
@@ -102,7 +105,7 @@ Options:
 
 Alternatively, you can use the following long versions of the commands:
 ```
-  device virtual pass-through decimal hexadecimal channel timestamp
+  device virtual pass-through spy-list decimal hexadecimal channel timestamp
   note-numbers beats-per-minute octave-middle-c note-on note-off poly-pressure
   control-change control-change-14 nrpn-full rpn-full program-change
   channel-pressure pitch-bend system-realtime continue active-sensing reset
@@ -120,6 +123,16 @@ If ReceiveMIDI can't find the exact name that was specified, it will pick the fi
 Where notes can be provided as arguments, they can also be written as note names, by default from C-2 to G8 which corresponds to note numbers 0 to 127. By setting the octave for middle C, the note name range can be changed. Sharps can be added by using the "#" symbol after the note letter, and flats by using the letter "b".
 
 For details on how to use the "javascript" and "javascript-file" commands, please refer to the JAVASCRIPT.md documentation file.
+
+## Spying on MIDI output ports (macOS)
+
+The "spy" command shows what other applications send to a MIDI output port, without changing anything in those applications. With a name, it spies on that port, matched like the other port names. Without a name, it spies on all MIDI output ports, including the ones that appear later, and puts the name of the port in brackets before each message. The "spyl" command lists the ports that can be spied on: the MIDI output ports, with the same names as in `sendmidi list`.
+
+CoreMIDI doesn't let an application read what other applications send, so this relies on the spying driver of [MIDI Monitor](https://www.snoize.com/MIDIMonitor/). Launch MIDI Monitor once and it installs the driver as `~/Library/Audio/MIDI Drivers/MIDI Monitor.plugin`. Without that driver, "spy" exits with an error.
+
+Spied messages go through the same filters, options and scripts as received messages. When "spy" is combined with "dev" or "virt", the spied messages carry the name of their port in brackets, and the received ones don't. Spying on the pass-through port is refused, since every message would be sent to it again without end, and spying on all ports leaves it out. A "ts" timestamp is the time a message was spied on, not the time its sender scheduled it for.
+
+The port names in brackets aren't part of the SendMIDI format, so only the output of "spy" with a port name, and without "dev" or "virt", can be played back with SendMIDI.
 
 ## Examples
   
@@ -169,6 +182,18 @@ Through the JavaScript feature, each note on message will send an OSC message to
 ```
 receivemidi dev linnstrument quiet
   javascript "if (MIDI.isNoteOn()) OSC.connect('127.0.0.1', 12800).send('/note-on', MIDI.noteNumber());"
+```
+
+On macOS, show with a timestamp the notes that any application sends to the IAC bus (this needs the driver of MIDI Monitor, see above):
+
+```
+receivemidi spy "IAC Driver Bus 1" ts note
+```
+
+On macOS, show what applications send to all MIDI output ports, each message preceded by the name of its port:
+
+```
+receivemidi spy
 ```
 
 ## Text File Format
