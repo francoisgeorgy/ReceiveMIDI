@@ -4,7 +4,7 @@ Ce fichier décrit ce qu'il reste à faire sur le Mac pour terminer la commande
 `spy` de la branche `feature/spy`. Il complète `HANDOFF-receivemidi-spy.md`,
 l'analyse de départ.
 
-## Ce qui est déjà fait (sous Linux)
+## Ce qui est déjà fait
 
 | Élément | Fichiers | État |
 |---|---|---|
@@ -13,15 +13,19 @@ l'analyse de départ.
 | Interface `MidiSpy` ; `MidiSpyStream` (octets espionnés → `MidiMessage` via `MidiDataConcatenator`) ; version vide hors macOS | `Source/MidiSpy.h`, `Source/MidiSpy.cpp` | compilé et testé sous Linux |
 | Implémentation macOS (client + port MIDISpy, recherche de l'endpoint CoreMIDI) | `Source/MidiSpy_mac.mm` | compilée sur Mac (clang des Command Line Tools), testée à la main |
 | Compilation du client C, via un `.m` qui l'inclut | `Source/MidiSpyClient_mac.m` | compilé sur Mac, sans avertissement |
-| Verrou commun à l'entrée MIDI et au spy, étiquette `[port]`, refus de `pass` sur le port espionné, suivi des ports qui apparaissent ou disparaissent | `Source/ApplicationState.cpp` | compilé et testé sous Linux (sans driver) |
-| Tests unitaires (catégorie `Spy`, 40 vérifications ; 163 au total) | `Tests/SpyTests.cpp` | passent sous Linux, en Release et en Debug |
+| Verrou commun à l'entrée MIDI et au spy, étiquette `[port]`, refus de `pass` sur le port espionné, suivi des ports qui apparaissent ou disparaissent | `Source/ApplicationState.cpp` | compilé et testé sous Linux (sans driver), puis sur Mac avec le driver |
+| Sens des messages : avec `dev`/`virt` et `spy` ensemble, `-> [port]` pour ce qui est envoyé au port espionné et `<- [port]` pour ce qui vient de l'entrée ; option `nl` / `no-label` pour retirer les étiquettes | `Source/ApplicationState.*`, `Source/ApplicationCommand.h`, `README.md`, `docs/ARCHITECTURE.md` | fait sur Mac (commit `36cf8b7`), testé sur le bus IAC |
+| Tests unitaires (catégorie `Spy`) | `Tests/SpyTests.cpp` | 163 sous Linux avant les étiquettes de sens ; 168 sur Mac après (4 tests ajoutés). Pas relancés sous Linux depuis |
 | Fichiers ajoutés aux `.jucer`, aux Makefiles Linux et aux projets Visual Studio | `*.jucer`, `Builds/LinuxMakefile`, `Builds/VisualStudio2022`, `Tests/Builds/...` | édités à la main ; Linux vérifié, Windows non vérifié |
 | Projets Xcode | `Builds/MacOSX/*.xcodeproj`, `Tests/Builds/MacOSX/*.xcodeproj` | régénérés avec Projucer 9.0.6 (commit `995e0c3`) |
 
-Le build n'a pas encore été fait avec `xcodebuild` : Xcode n'est pas installé
-sur le Mac (seulement les Command Line Tools). Les deux cibles ont été
-compilées et liées à la main avec clang, avec les fichiers, définitions et
-frameworks des projets Xcode générés.
+`receivemidispy` est construit pour un usage personnel, sans distribution.
+Xcode n'est pas installé sur le Mac (seulement les Command Line Tools) et n'est
+pas nécessaire : `Scripts/build-macos-clt.sh` compile les mêmes fichiers, avec
+les mêmes définitions et frameworks que les projets Xcode générés, sans les
+utiliser (`tests` construit et lance les tests unitaires). Le binaire installé
+est `~/.local/bin/receivemidispy`. Un fichier source ajouté ou renommé doit
+aussi être ajouté à ce script.
 
 ## 1. Préparer le Mac
 
@@ -91,8 +95,10 @@ ne sont pas à jour, faute de Projucer sous Linux.
 
 ## 3. Compiler et lancer les tests unitaires
 
-- [ ] Compiler, avec les commandes de `.github/workflows/ci.yml` (**à faire
-      une fois Xcode installé** ; en attendant, la CI le fera au push) :
+- [ ] Facultatif, pour un usage personnel : compiler avec les commandes de
+      `.github/workflows/ci.yml`. Cela demande Xcode et vérifie le projet Xcode
+      lui-même (liste des fichiers, LTO, réglages Objective-C), pas le code,
+      que `Scripts/build-macos-clt.sh` compile déjà :
       ```sh
       xcodebuild -project Builds/MacOSX/receivemidi.xcodeproj \
         -target "receivemidi - ConsoleApp" -configuration Release SYMROOT=build build
@@ -115,17 +121,18 @@ ne sont pas à jour, faute de Projucer sous Linux.
     ambigu. Corrigé en incluant l'en-tête du client avant `MidiSpy.h`
     (commit `58da689`). Pas besoin d'ajouter `CoreServices` à l'édition des
     liens.
-- [x] Lancer `./Tests/Builds/MacOSX/build/Release/ReceiveMIDITests` : tout doit
+- [x] Lancer les tests (`Scripts/build-macos-clt.sh tests`) : tout doit
       passer. Sur Mac, le test `Spy` vérifie que `MidiSpy::isSupported()`
       renvoie `true`. Constaté (build à la main) : 161 réussis, 0 échec ; les
       2 vérifications de moins qu'avec Linux sont celles des plateformes sans
-      spy.
-- [x] `./Builds/MacOSX/build/Release/receivemidispy --help` affiche `spy` et `spyl`.
+      spy. Après l'ajout des étiquettes de sens : 168 réussis.
+- [x] `receivemidispy --help` affiche `spy`, `spyl` et `nl`.
 
 ## 4. Tests manuels
 
 Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
-`R=./Builds/MacOSX/build/Release/receivemidispy` et `S=<chemin de sendmidi>`.
+`R=receivemidispy` (ou `Builds/MacOSX/build/clt/receivemidispy`) et
+`S=sendmidi`. Le bus IAC du Mac s'appelle `Gestionnaire IAC Bus 1`.
 
 - [x] **Liste** : `$R spyl` affiche les mêmes ports que `$S list`.
 - [x] **Cas de base** : `$R spy "IAC Driver Bus 1"`, puis dans un autre terminal
@@ -179,12 +186,16 @@ Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
       sur le bus 1 est renvoyé sur le bus 2. Fait avec une destination
       virtuelle à la place du bus 2 : un seul message reçu, pas de boucle.
 - [x] **Les deux sens** : `$R dev "<appareil>" spy "<appareil>" ts` affiche ce
-      que l'appareil envoie (sans étiquette) et ce qu'on lui envoie
-      (`[nom]`). Le soumettre à un flux dense pendant une minute (par exemple
+      que l'appareil envoie (`<- [nom]`) et ce qu'on lui envoie (`-> [nom]`) ;
+      avec `nl`, aucune étiquette. Le soumettre à un flux dense pendant une
+      minute (par exemple
       `while true; do $S dev "<appareil>" on 60 100 off 60 0; done`) : ni
       plantage ni ligne entremêlée. Fait sur le bus IAC (qui renvoie sur son
-      entrée) pendant 20 s : 891 messages dans chaque sens, aucune ligne
-      anormale. Reste à faire avec un vrai appareil.
+      entrée) pendant 20 s, avant les flèches : 891 messages dans chaque sens,
+      aucune ligne anormale. Flèches et `nl` vérifiés ensuite sur le bus IAC.
+- [ ] **Les deux sens avec un vrai appareil** : `$R dev lehle spy lehle`
+      pendant que l'éditeur de l'appareil (LEHLE MONO VOLUME S) lui parle. Les
+      requêtes SysEx doivent apparaître en `->`, les réponses en `<-`.
 - [x] **Sortie pendant le trafic** (8 fois, sous un flux de plusieurs
       dizaines de milliers de messages par seconde) : arrêter `$R spy ...` par Ctrl-C pendant un
       flux dense, plusieurs fois. Pas de plantage.
@@ -198,7 +209,7 @@ Ces tests valident ce qui ne peut pas l'être sous Linux. Dans les commandes,
 
 ## 5. Facultatif : test de bout en bout
 
-Seulement si le spy voit les destinations virtuelles (étape 4) : ajouter à
+Faisable, puisque le spy voit les destinations virtuelles (étape 4). Ajouter à
 `Scripts/e2e-test.sh` un cas réservé à macOS. `receivemidi virt X` crée la
 destination, un second `receivemidi spy X` écoute, et `sendmidi dev X` envoie
 les messages entourés des marqueurs CC 119. Le runner macOS de la CI n'a pas
@@ -228,13 +239,20 @@ d'environnement, pour un lancement local.
 
 ## 7. Avant de partager
 
-- [ ] Pousser la branche une fois l'étape 2 faite, et vérifier que la CI est
-      verte sur les trois plateformes. Sur le runner macOS, les tests `Spy` ne
-      demandent pas le driver.
+- [x] Pousser la branche (`origin/feature/spy`, à jour au commit `36cf8b7`).
+- [ ] CI : elle ne tourne pas. Le workflow ne se lance au push que sur
+      `master` (sinon `pull_request` ou `workflow_dispatch`), et les GitHub
+      Actions sont **désactivées** sur le fork. Pour vérifier Linux et Windows
+      (non vérifiés depuis les étiquettes de sens) : réactiver avec
+      `gh api -X PUT repos/francoisgeorgy/ReceiveMIDI/actions/permissions -F enabled=true`,
+      activer les workflows dans l'onglet Actions du fork, puis
+      `gh workflow run ci.yml --ref feature/spy`. Sur le runner macOS, les
+      tests `Spy` ne demandent pas le driver.
 - Aucune PR vers gbevin/ReceiveMIDI n'est prévue : le mainteneur ne veut pas
   d'une fonctionnalité réservée à macOS. `receivemidispy` reste un fork
   permanent, avec ses notes de développement.
-- [ ] Pour distribuer `receivemidispy` en paquet signé : `Scripts/build-macos.sh`
+- [ ] Sans objet tant que `receivemidispy` reste à usage personnel. Pour le
+      distribuer en paquet signé : `Scripts/build-macos.sh`
       et `Scripts/build-windows.ps1` signent avec les identités de Uwyn, et le
       `.pkg` garde l'identifiant `com.uwyn.receivemidi`, le même que le paquet
       officiel. Il faut y mettre sa propre identité de signature et un
