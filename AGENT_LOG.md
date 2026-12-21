@@ -1,0 +1,4 @@
+- 2026-12-21 | Claude Code | claude-opus-5-5 | master | Created CLAUDE.md (build/test commands, vendored JUCE patch workflow, architecture overview)
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Branche créée ; étude de l'intégration d'une commande spy via MIDISpy (krevis/MIDIApps), sans code écrit
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Revue de HANDOFF-receivemidi-spy.md contre le code (MidiDataConcatenator, identifiants JUCE, build Projucer), sans code écrit
+- 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Commandes spy et spyl (client MIDISpy, MidiSpyStream, verrou de réception, tests Spy, Makefiles/VS/jucer) ; 163 tests OK sous Linux, partie macOS non compilée, TODO-spy-macos.md pour la suite (commit 8bf9c78, 139a16e)
