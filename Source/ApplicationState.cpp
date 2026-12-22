@@ -174,6 +174,7 @@ ApplicationState::ApplicationState()
     commands_.add({"ts",    "timestamp",                TIMESTAMP,             0, {""},                 {"Output a timestamp for each received MIDI message"}});
     commands_.add({"nl",    "no-label",                 NO_LABEL,              0, {""},                 {"Don't show the port a message comes from when spying"}});
     commands_.add({"nn",    "note-numbers",             NOTE_NUMBERS,          0, {""},                 {"Output notes as numbers instead of names"}});
+    commands_.add({"asc",   "ascii",                    ASCII,                 0, {""},                 {"Show the data bytes as ASCII at the end of each message"}});
     commands_.add({"bpm",   "beats-per-minute",         BEATS_PER_MINUTE,      0, {""},                 {"Show tempo of incoming MIDI clock instead of the ticks"}});
     commands_.add({"col",   "color",                    COLOR,                 1, {"mode"},             {"Color the messages of each port: auto or none, defaults to none (terminal only)"}});
     commands_.add({"colp",  "color-port",               COLOR_PORT,            2, {"name", "color"},    {"Show the messages of this port in this color (red, bright-red, gray, none...)"}});
@@ -222,6 +223,7 @@ ApplicationState::ApplicationState()
 
     timestampOutput_ = false;
     noteNumbersOutput_ = false;
+    asciiOutput_ = false;
     octaveMiddleC_ = DEFAULT_OCTAVE_MIDDLE_C;
     useHexadecimalsByDefault_ = false;
     quiet_ = false;
@@ -1138,17 +1140,17 @@ void ApplicationState::outputMessage(const MidiMessage& msg, DisplayState& displ
     if (msg.isNoteOn())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "note-on         " << outputNote(msg) << " " << output7Bit(msg.getVelocity()).paddedLeft(' ', 3) << std::endl;
+                     "note-on         " << outputNote(msg) << " " << output7Bit(msg.getVelocity()).paddedLeft(' ', 3) << outputAscii(msg) << std::endl;
     }
     else if (msg.isNoteOff())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "note-off        " << outputNote(msg) << " " << output7Bit(msg.getVelocity()).paddedLeft(' ', 3) << std::endl;
+                     "note-off        " << outputNote(msg) << " " << output7Bit(msg.getVelocity()).paddedLeft(' ', 3) << outputAscii(msg) << std::endl;
     }
     else if (msg.isAftertouch())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "poly-pressure   " << outputNote(msg) << " " << output7Bit(msg.getAfterTouchValue()).paddedLeft(' ', 3) << std::endl;
+                     "poly-pressure   " << outputNote(msg) << " " << output7Bit(msg.getAfterTouchValue()).paddedLeft(' ', 3) << outputAscii(msg) << std::endl;
     }
     else if (msg.isController())
     {
@@ -1166,13 +1168,13 @@ void ApplicationState::outputMessage(const MidiMessage& msg, DisplayState& displ
                 uint16 v = ((lastCC_[ch][msb_cc] & 0x7f) << 7) | (lastCC_[ch][lsb_cc] & 0x7f);
                 std::cout << "channel "  << outputChannel(msg) << "   " <<
                              "cc14             " << output7Bit(msb_cc).paddedLeft(' ', 3) << " "
-                << output14Bit(v).paddedLeft(' ', 5) << std::endl;
+                << output14Bit(v).paddedLeft(' ', 5) << outputAscii(msg) << std::endl;
             }
             else
             {
                 std::cout << "channel "  << outputChannel(msg) << "   " <<
                              "control-change   " << output7Bit(msg.getControllerNumber()).paddedLeft(' ', 3) << "   "
-                << output7Bit(msg.getControllerValue()).paddedLeft(' ', 3) << std::endl;
+                << output7Bit(msg.getControllerValue()).paddedLeft(' ', 3) << outputAscii(msg) << std::endl;
             }
         }
         
@@ -1180,29 +1182,29 @@ void ApplicationState::outputMessage(const MidiMessage& msg, DisplayState& displ
         {
             std::cout << "channel "  << outputChannel(msg) << "   " <<
                          "nrpn           " << output14Bit(rpnMsg_.parameterNumber).paddedLeft(' ', 5) << " "
-            << output14Bit(rpnMsg_.value).paddedLeft(' ', 5) << std::endl;
+            << output14Bit(rpnMsg_.value).paddedLeft(' ', 5) << outputAscii(msg) << std::endl;
         }
         else if (display.displayRpn)
         {
             std::cout << "channel "  << outputChannel(msg) << "   " <<
                          "rpn            " << output14Bit(rpnMsg_.parameterNumber).paddedLeft(' ', 5) << " "
-            << output14Bit(rpnMsg_.value).paddedLeft(' ', 5) << std::endl;
+            << output14Bit(rpnMsg_.value).paddedLeft(' ', 5) << outputAscii(msg) << std::endl;
         }
     }
     else if (msg.isProgramChange())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "program-change   " << output7Bit(msg.getProgramChangeNumber()).paddedLeft(' ', 7) << std::endl;
+                     "program-change   " << output7Bit(msg.getProgramChangeNumber()).paddedLeft(' ', 7) << outputAscii(msg) << std::endl;
     }
     else if (msg.isChannelPressure())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "channel-pressure " << output7Bit(msg.getChannelPressureValue()).paddedLeft(' ', 7) << std::endl;
+                     "channel-pressure " << output7Bit(msg.getChannelPressureValue()).paddedLeft(' ', 7) << outputAscii(msg) << std::endl;
     }
     else if (msg.isPitchWheel())
     {
         std::cout << "channel "  << outputChannel(msg) << "   " <<
-                     "pitch-bend       " << output14Bit(msg.getPitchWheelValue()).paddedLeft(' ', 7) << std::endl;
+                     "pitch-bend       " << output14Bit(msg.getPitchWheelValue()).paddedLeft(' ', 7) << outputAscii(msg) << std::endl;
     }
     else if (msg.isMidiClock())
     {
@@ -1257,21 +1259,22 @@ void ApplicationState::outputMessage(const MidiMessage& msg, DisplayState& displ
             
             if (!useHexadecimalsByDefault_)
             {
-                std::cout << " dec" << std::endl;
+                std::cout << " dec";
             }
+            std::cout << outputAscii(msg) << std::endl;
         }
     }
     else if (msg.isQuarterFrame())
     {
-        std::cout << "time-code " << output7Bit(msg.getQuarterFrameSequenceNumber()).paddedLeft(' ', 2) << " " << output7Bit(msg.getQuarterFrameValue()) << std::endl;
+        std::cout << "time-code " << output7Bit(msg.getQuarterFrameSequenceNumber()).paddedLeft(' ', 2) << " " << output7Bit(msg.getQuarterFrameValue()) << outputAscii(msg) << std::endl;
     }
     else if (msg.isSongPositionPointer())
     {
-        std::cout << "song-position " << output14Bit(msg.getSongPositionPointerMidiBeat()).paddedLeft(' ', 5) << std::endl;
+        std::cout << "song-position " << output14Bit(msg.getSongPositionPointerMidiBeat()).paddedLeft(' ', 5) << outputAscii(msg) << std::endl;
     }
     else if (msg.getRawDataSize() == 2 && msg.getRawData()[0] == 0xf3)
     {
-        std::cout << "song-select " << output7Bit(msg.getRawData()[1]).paddedLeft(' ', 3) << std::endl;
+        std::cout << "song-select " << output7Bit(msg.getRawData()[1]).paddedLeft(' ', 3) << outputAscii(msg) << std::endl;
     }
     else if (msg.getRawDataSize() == 1 && msg.getRawData()[0] == 0xf6)
     {
@@ -1328,6 +1331,26 @@ String ApplicationState::outputNote(const MidiMessage& msg) const
 String ApplicationState::outputChannel(const MidiMessage& msg) const
 {
     return output7Bit(msg.getChannel()).paddedLeft(' ', 2);
+}
+
+// the data bytes as the text column of a hex dump, like "  |ABC.|", with a dot
+// for what can't be printed; empty without the asc option or without data
+String ApplicationState::outputAscii(const MidiMessage& msg) const
+{
+    const uint8* data = msg.isSysEx() ? msg.getSysExData() : msg.getRawData() + 1;
+    const int size = msg.isSysEx() ? msg.getSysExDataSize() : msg.getRawDataSize() - 1;
+    if (!asciiOutput_ || size <= 0)
+    {
+        return {};
+    }
+
+    String text;
+    for (int i = 0; i < size; ++i)
+    {
+        const bool printable = data[i] >= 0x20 && data[i] < 0x7f;
+        text << (printable ? String::charToString((juce_wchar)data[i]) : String("."));
+    }
+    return "  |" + text + "|";
 }
 
 bool ApplicationState::tryToConnectMidiInput()
@@ -1513,6 +1536,9 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             break;
         case QUIET:
             quiet_ = true;
+            break;
+        case ASCII:
+            asciiOutput_ = true;
             break;
         case NO_LABEL:
             labelsDisabled_ = true;

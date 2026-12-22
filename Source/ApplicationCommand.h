@@ -38,6 +38,7 @@ enum CommandIndex
     TIMESTAMP,
     NO_LABEL,
     NOTE_NUMBERS,
+    ASCII,
     BEATS_PER_MINUTE,
     COLOR,
     COLOR_PORT,

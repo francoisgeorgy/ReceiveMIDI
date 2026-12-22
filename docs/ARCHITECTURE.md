@@ -25,7 +25,7 @@ has the commands and the pitfalls. Read this before changing `Source/` or
   With `--`, lines from stdin are parsed the same way, and `file` loads
   commands from a file.
 - **Settings vs filters** (`executeCommand`): settings such as `dev`, `virt`,
-  `pass`, `ch`, `ts`, `nn`, `col`, `omc`, `js`, `syf`, `mpp` and `spy` change
+  `pass`, `ch`, `ts`, `nn`, `asc`, `col`, `omc`, `js`, `syf`, `mpp` and `spy` change
   state directly. Every message-type command is appended to `filterCommands_`.
 - **Receive path** (`processMessage`):
   - It is entered with `receiveLock_` held, from `handleIncomingMidiMessage`

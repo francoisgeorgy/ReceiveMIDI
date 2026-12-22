@@ -57,6 +57,7 @@ These are all the supported commands:
   ts             Output a timestamp for each received MIDI message
   nl             Don't show the port a message comes from when spying
   nn             Output notes as numbers instead of names
+  asc            Show the data bytes as ASCII at the end of each message
   bpm            Show tempo of incoming MIDI clock instead of the ticks
   col   mode     Color the messages of each port: auto or none, defaults to none
                  (terminal only)
@@ -113,7 +114,7 @@ Options:
 Alternatively, you can use the following long versions of the commands:
 ```
   device virtual pass-through spy-list decimal hexadecimal channel timestamp
-  no-label note-numbers beats-per-minute color color-port octave-middle-c
+  no-label note-numbers ascii beats-per-minute color color-port octave-middle-c
   note-on note-off poly-pressure control-change control-change-14 nrpn-full
   rpn-full program-change channel-pressure pitch-bend system-realtime continue
   active-sensing reset system-common system-exclusive system-exclusive-file
@@ -131,6 +132,16 @@ If ReceiveMIDI can't find the exact name that was specified, it will pick the fi
 Where notes can be provided as arguments, they can also be written as note names, by default from C-2 to G8 which corresponds to note numbers 0 to 127. By setting the octave for middle C, the note name range can be changed. Sharps can be added by using the "#" symbol after the note letter, and flats by using the letter "b".
 
 For details on how to use the "javascript" and "javascript-file" commands, please refer to the JAVASCRIPT.md documentation file.
+
+## Showing the data as ASCII
+
+The "asc" option adds the data bytes of each message as text between bars, like the right column of a hex dump, with a dot for the bytes that aren't printable. The rest of the line doesn't change:
+
+```
+system-exclusive hex 7D 48 65 6C 6C 6F 00 dec  |}Hello.|
+```
+
+The status byte is left out, as are the F0 and F7 around a SysEx message. Messages without data, such as the clock, don't change. This text isn't part of the SendMIDI format, so the output can't be played back with SendMIDI when "asc" is on.
 
 ## Spying on MIDI output ports (macOS)
 

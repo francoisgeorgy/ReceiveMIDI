@@ -130,6 +130,7 @@ private:
     String output14Bit(int v) const;
     String outputNote(const MidiMessage& msg) const;
     String outputChannel(const MidiMessage& msg) const;
+    String outputAscii(const MidiMessage& msg) const;
     bool tryToConnectMidiInput();
     void executeCommand(ApplicationCommand& cmd);
     
@@ -148,6 +149,7 @@ private:
     
     bool timestampOutput_;
     bool noteNumbersOutput_;
+    bool asciiOutput_;
     int octaveMiddleC_;
     bool useHexadecimalsByDefault_;
     bool quiet_;

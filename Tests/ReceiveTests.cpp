@@ -76,6 +76,34 @@ public:
                          String("channel 1 note-on 60 100"));
         }
 
+        beginTest("The asc setting adds the data bytes as ASCII");
+        {
+            const uint8 hello[] = { 0x7d, 'H', 'i', ' ', '|', 0x00, 0x7f };
+            const auto sysex = MidiMessage::createSysExMessage(hello, (int)sizeof(hello));
+
+            ApplicationState s;
+            s.configureLine("asc");
+            expectEquals(norm(s.receive(sysex)),
+                         String("system-exclusive hex 7D 48 69 20 7C 00 7F dec |}Hi |..|"));
+            expectEquals(norm(s.receive(MidiMessage::noteOn(1, 60, (uint8)100))),
+                         String("channel 1 note-on C3 100 |<d|"));
+            expectEquals(norm(s.receive(MidiMessage::programChange(1, 65))),
+                         String("channel 1 program-change 65 |A|"));
+            expectEquals(norm(s.receive(MidiMessage::midiClock())), String("midi-clock"));
+
+            expectEquals(norm(ApplicationState().receive(sysex)),
+                         String("system-exclusive hex 7D 48 69 20 7C 00 7F dec"));
+        }
+
+        beginTest("A SysEx message ends its line with the hex setting too");
+        {
+            const uint8 data[] = { 0x7d, 0x41 };
+            const auto sysex = MidiMessage::createSysExMessage(data, (int)sizeof(data));
+            ApplicationState s;
+            s.configureLine("hex");
+            expectEquals(s.receive(sysex), String("system-exclusive 7D 41\n"));
+        }
+
         beginTest("The omc setting shifts the note names");
         {
             ApplicationState s;
