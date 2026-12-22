@@ -169,8 +169,10 @@ public:
         std::shared_ptr<Shared> shared = shared_;
         readBlock_ = Block_copy(^(const MIDIPacketList* packetList, void* refCon)
         {
-            // what the sender asked for as the time of a packet can be in the
-            // future or zero, so the time it got spied on is used instead
+            // the time of a packet is what the sender asked for, often zero, so
+            // the time it got spied on is used instead; a delayed send shows
+            // up only when it goes out (whether a future time ever reaches the
+            // spy is unverified)
             const double time = Time::getMillisecondCounterHiRes() * 0.001;
 
             const ScopedLock sl(shared->lock);

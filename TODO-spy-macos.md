@@ -234,8 +234,12 @@ d'environnement, pour un lancement local.
   pendant qu'il s'exécute. Le risque reste faible, puisque le programme se
   termine.
 - **Horodatage** : `ts` et `bpm` utilisent l'heure à laquelle le message est
-  espionné, pas le `timeStamp` du paquet (l'heure prévue par l'émetteur,
-  parfois dans le futur ou à 0).
+  espionné, pas le `timeStamp` du paquet (l'heure demandée par l'émetteur,
+  souvent 0). Un message envoyé avec un délai n'apparaît qu'au moment où il
+  part : constaté sous macOS avec WebMIDI `send(msg, delay)`, où le navigateur
+  garde probablement le message jusque-là. Le spy ne voit donc pas une file
+  d'attente. Qu'un `timeStamp` dans le futur puisse arriver jusqu'au spy (un
+  émetteur qui le passe directement à `MIDISend`) n'est pas vérifié.
 
 ## 7. Avant de partager
 

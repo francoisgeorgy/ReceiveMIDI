@@ -8,3 +8,6 @@
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | CLAUDE.md réduit à l'essentiel (~300 mots : fork, build/tests, pièges) ; architecture, spy, tests, e2e et règles des fichiers générés déplacés dans docs/ARCHITECTURE.md
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | CLAUDE.md réduit (~150 mots) : retrait de ce qui se trouve facilement ailleurs (README, ci.yml, arborescence, ARCHITECTURE.md)
 - 2026-12-21 | Claude Code | claude-opus-5-5 | feature/spy | Ajout de /.serena/ au .gitignore
+- 2026-12-22 | Claude Code | claude-opus-5-5 | feature/spy | Diagnostic : le spy affiche un message dès que le driver de MIDI Monitor le lui transmet, sans délai ajouté ; le retard observé avec WebMIDI send(msg, delay) vient d'en amont (navigateur ou CoreMIDI), aucun changement de code
+- 2026-12-22 | Claude Code | claude-opus-5-5 | feature/spy | Commentaire de MidiSpy_mac.mm et note « Horodatage » de TODO-spy-macos.md corrigés : un envoi différé n'apparaît qu'à son départ, l'arrivée d'un timeStamp futur jusqu'au spy n'est pas vérifiée
+- 2026-12-22 | Claude Code | claude-opus-5-5 | feature/spy | README (section du spy) : un message envoyé pour plus tard n'apparaît qu'à son départ, le spy ne voit pas la file d'attente de l'émetteur
