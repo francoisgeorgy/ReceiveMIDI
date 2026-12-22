@@ -20,6 +20,8 @@
 
 #include <deque>
 #include <functional>
+#include <map>
+#include <vector>
 
 #include "JuceHeader.h"
 
@@ -78,6 +80,17 @@ public:
     String receive(const MidiMessage& msg, const String& inputName = {});
     // the same for a message spied on the given MIDI output port
     String receiveSpied(const MidiDeviceInfo& destination, const MidiMessage& msg);
+    // whether standard output counts as a terminal that shows colors:
+    // initialise() asks the terminal, and tests set it, since a capture isn't
+    // a terminal
+    void setColorTerminal(bool colorTerminal);
+
+    // the configuration file read at startup, before the command line:
+    // ~/.receivemidispy.cfg
+    static File defaultConfigFile();
+    // reads the color commands of a configuration file, one per line; other
+    // lines are reported and skipped
+    void loadConfigFile(const File& file);
 
     // receives what is spied on MIDI output ports, on the spy's thread
     void spiedMessage(const MidiDeviceInfo& destination, const MidiMessage& msg) override;
@@ -107,6 +120,7 @@ private:
     void refreshSpyConnections(bool report);
     void dumpMessage(const MidiMessage& msg) const;
     void outputLinePrefix() const;
+    String sourceColorCode();
     double measureClockBpm(double now) const;
     bool updateShownClockBpm(double bpm, double now) const;
     void outputClockTempo(double now) const;
@@ -173,6 +187,35 @@ private:
     // from, like "[port]", "-> [port]" or "<- [port]"; empty when there is
     // nothing to tell apart
     String sourceLabel_;
+
+    // the color commands: the messages of each source (the MIDI input, each
+    // spied port) get a color of their own, but only on a terminal that shows
+    // colors. A port named by colp gets that color; with col auto, the others
+    // get the next one in turn when they first send something
+    struct PortColor
+    {
+        String port;
+        // the escape code, empty for none
+        String code;
+    };
+    bool colorPerSource_ { false };
+    bool colorTerminal_ { false };
+    std::vector<PortColor> portColors_;
+    int autoColors_ { 0 };
+    // identifies the source of the message being handled, and its port
+    String sourceKey_;
+    MidiDeviceInfo sourcePort_;
+    // the escape code each source got, decided by its first message
+    std::map<String, String> sourceColors_;
+    // the ports as they were last listed, so a colp name is matched like the
+    // other port names, without listing them again on the receiving threads
+    Array<MidiDeviceInfo> inputPorts_;
+    MidiDeviceInfo inputPort_;
+    Array<MidiDeviceInfo> spyPorts_;
+    // the escape code that starts the color of the message being handled,
+    // empty for no color, and whether a line printed it and needs a reset
+    String sourceColor_;
+    mutable bool colorOpen_ { false };
 
     // an input port is set up (dev or virt), so spied messages need a label
     bool inputConfigured_ { false };

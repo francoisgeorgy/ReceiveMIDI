@@ -10,7 +10,7 @@ All the heavy lifting is done by the wonderful JUCE library.
 
 The project website is https://github.com/gbevin/ReceiveMIDI
 
-> **About this fork:** it builds `receivemidispy`, so it can be installed next to the official `receivemidi`. It accepts the same commands, plus "spy" and "spyl" on macOS (see "Spying on MIDI output ports" below), and its default virtual port is named "ReceiveMIDISpy". In the examples, replace `receivemidi` with `receivemidispy` to use this build. The fork lives at https://github.com/francoisgeorgy/ReceiveMIDI.
+> **About this fork:** it builds `receivemidispy`, so it can be installed next to the official `receivemidi`. It accepts the same commands, plus "spy" and "spyl" on macOS (see "Spying on MIDI output ports" below) and "col" and "colp" (see "Colors per port"), and its default virtual port is named "ReceiveMIDISpy". In the examples, replace `receivemidi` with `receivemidispy` to use this build. The fork lives at https://github.com/francoisgeorgy/ReceiveMIDI.
 
 ## Purpose
 This tool is mainly intended for quickly monitoring the messages that are sent to your computer from a particular MIDI device. By providing filter commands, it's possible to only focus on particular MIDI messages.
@@ -58,6 +58,10 @@ These are all the supported commands:
   nl             Don't show the port a message comes from when spying
   nn             Output notes as numbers instead of names
   bpm            Show tempo of incoming MIDI clock instead of the ticks
+  col   mode     Color the messages of each port: auto or none, defaults to none
+                 (terminal only)
+  colp  name     Show the messages of this port in this color (red, bright-red,
+        color    gray, none...)
   omc   number   Set octave for middle C, defaults to 3
   voice          Show all Channel Voice messages
   note           Show all Note messages
@@ -109,9 +113,9 @@ Options:
 Alternatively, you can use the following long versions of the commands:
 ```
   device virtual pass-through spy-list decimal hexadecimal channel timestamp
-  no-label note-numbers beats-per-minute octave-middle-c note-on note-off
-  poly-pressure control-change control-change-14 nrpn-full rpn-full
-  program-change channel-pressure pitch-bend system-realtime continue
+  no-label note-numbers beats-per-minute color color-port octave-middle-c
+  note-on note-off poly-pressure control-change control-change-14 nrpn-full
+  rpn-full program-change channel-pressure pitch-bend system-realtime continue
   active-sensing reset system-common system-exclusive system-exclusive-file
   time-code song-position song-select tune-request quiet javascript
   javascript-file mpe-profile mpe-channel-reponse mpe-pitch-bend
@@ -137,6 +141,25 @@ CoreMIDI doesn't let an application read what other applications send, so this r
 Spied messages go through the same filters, options and scripts as received messages. When "spy" is combined with "dev" or "virt", every message carries the name of its port in brackets, after an arrow that gives its direction: "->" for what is sent to a spied port, "<-" for what comes in from the input port. The "nl" option removes these labels, and the names in brackets that "spy" without a name shows. Spying on the pass-through port is refused, since every message would be sent to it again without end, and spying on all ports leaves it out. A "ts" timestamp is the time a message was spied on, not the time its sender scheduled it for. A message sent for later, for example with a timestamp in WebMIDI's `send()`, shows up only when it actually goes out to the port: the spy doesn't see what is still waiting in a sender's queue.
 
 The labels aren't part of the SendMIDI format, so only the output of "spy" with a port name and without "dev" or "virt", or with "nl", can be played back with SendMIDI.
+
+## Colors per port
+
+The messages of each port, spied or the MIDI input, can be shown in a color of their own:
+
+- "colp name color" shows the messages of that port in that color. The name is matched like the other port names. The colors are black, red, green, yellow, blue, magenta, cyan and white, their bright versions (bright-red...), gray, and none, which leaves the port without color.
+- "col auto" gives the other ports a color each, in turn, the first time they send something. A port keeps its color.
+- "col none", the default, shows no color, and drops the colors given by "colp" before it.
+
+When several "colp" name the same port, the last one wins. The colors are only shown on a terminal: piped or redirected output stays plain, as do terminals with `TERM=dumb` or when `NO_COLOR` is set (`CLICOLOR_FORCE` forces them on).
+
+The colors can be kept in `.receivemidispy.cfg`, in your home folder, which is read at startup, before the command line. Each line holds one "col" or "colp" command with its options; other lines are reported and skipped, and lines starting with `#` are comments. The command line can then add or change colors, or turn them all off with "col none". For instance:
+
+```
+# ~/.receivemidispy.cfg
+col auto
+colp "IAC Driver Bus 1" green
+colp "MIDI Clock" none
+```
 
 ## Examples
   

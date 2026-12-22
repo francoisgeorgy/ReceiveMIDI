@@ -25,8 +25,8 @@ has the commands and the pitfalls. Read this before changing `Source/` or
   With `--`, lines from stdin are parsed the same way, and `file` loads
   commands from a file.
 - **Settings vs filters** (`executeCommand`): settings such as `dev`, `virt`,
-  `pass`, `ch`, `ts`, `nn`, `omc`, `js`, `syf`, `mpp` and `spy` change state
-  directly. Every message-type command is appended to `filterCommands_`.
+  `pass`, `ch`, `ts`, `nn`, `col`, `omc`, `js`, `syf`, `mpp` and `spy` change
+  state directly. Every message-type command is appended to `filterCommands_`.
 - **Receive path** (`processMessage`):
   - It is entered with `receiveLock_` held, from `handleIncomingMidiMessage`
     (the MIDI input) or `spiedMessage` (the spy). These two run on different
@@ -41,6 +41,18 @@ has the commands and the pitfalls. Read this before changing `Source/` or
     for `dump`), unless `quiet` is set.
   - `outputLinePrefix` prints the `ts` timestamp and, for spied messages,
     the `[port]` label.
+  - With `col`/`colp`, `processMessage` picks the color of the message's
+    source (`sourceKey_`: the MIDI input, or a spied port by identifier)
+    before the script runs, since `MIDI.output()` prints too.
+    `sourceColorCode` decides it on the source's first message and keeps it:
+    the last `colp` whose name matches the port (`matchDeviceIndex`, over the
+    port lists `inputPorts_`/`spyPorts_` saved under `receiveLock_` when
+    connecting), or else the next `col auto` color. `outputLinePrefix` starts
+    the color, and `processMessage` resets it once the message is handled.
+    Colors only show when `colorTerminal_` is set, by `initialise` from
+    `ansi::enabled()`.
+  - `initialise` reads `~/.receivemidispy.cfg` (`loadConfigFile`) before the
+    command line. It only accepts whole `col`/`colp` commands, one per line.
 - **Device connection**: `dev` only records a name. A 200 ms `Timer`
   (`timerCallback`) connects to the port, and reconnects after a disconnect.
   Port matching (`displayNames`/`matchDeviceIndex`) tries the numbered display
@@ -105,8 +117,10 @@ The project name and its build files (`receivemidi.jucer`,
 - They use the test seams on `ApplicationState`:
   - `configure`/`configureLine` apply filter and setting commands, but not
     `dev`/`virt`/`file`, and `spy` only records the request;
-  - `receive(msg, inputName)` and `receiveSpied(destination, msg)` return the text that
-    would be printed, without opening any port.
+  - `receive(msg, inputName)` and `receiveSpied(destination, msg)` return the
+    text that would be printed, without opening any port;
+  - `setColorTerminal(true)` makes the output count as a color terminal, which
+    a capture never is; `loadConfigFile(file)` reads a configuration file.
 - The tests squeeze column padding to single spaces before comparing.
   `receive` returns a `String`, so the raw bytes of `dump` can't be checked
   through it.

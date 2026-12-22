@@ -39,6 +39,8 @@ enum CommandIndex
     NO_LABEL,
     NOTE_NUMBERS,
     BEATS_PER_MINUTE,
+    COLOR,
+    COLOR_PORT,
     OCTAVE_MIDDLE_C,
     VOICE,
     NOTE,

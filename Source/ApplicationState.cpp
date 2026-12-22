@@ -30,8 +30,8 @@ static const int DEFAULT_OCTAVE_MIDDLE_C = 3;
 // differs from the official receivemidi, so both can make a virtual port
 static const String& DEFAULT_VIRTUAL_NAME = "ReceiveMIDISpy";
 
-// Optional ANSI color for the help text. It is emitted only when standard output
-// is an interactive terminal that is expected to understand the codes (see
+// Optional ANSI color for the help text and, with the color command, for the
+// messages. It is emitted only when standard output is an interactive terminal that is expected to understand the codes (see
 // TerminalColor.cpp), so any redirected or piped output stays plain and
 // byte-for-byte as before.
 namespace ansi
@@ -77,6 +77,48 @@ namespace ansi
             return text;
         }
         return "\x1b[" + String(code) + "m" + text + reset;
+    }
+
+    // the colors given to the sources of messages, in turn: the basic codes,
+    // which every color terminal has and adapts to its background, red last
+    // since it reads as an error
+    static const char* const sourcePalette[] { "36", "33", "35", "32", "34", "96", "93", "95", "92", "94", "31", "91" };
+
+    static String escape(const String& code)
+    {
+        return "\x1b[" + code + "m";
+    }
+
+    // the escape code for a color name of the colp command; false for an
+    // unknown name, and an empty code for none
+    static bool namedColor(const String& name, String& escapeCode)
+    {
+        static const char* const names[] { "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white" };
+        String color = name.toLowerCase();
+        if (color == "none")
+        {
+            escapeCode.clear();
+            return true;
+        }
+        if (color == "gray" || color == "grey")
+        {
+            color = "bright-black";
+        }
+        int base = 30;
+        if (color.startsWith("bright-"))
+        {
+            base = 90;
+            color = color.fromFirstOccurrenceOf("bright-", false, false);
+        }
+        for (int i = 0; i < 8; ++i)
+        {
+            if (color == names[i])
+            {
+                escapeCode = escape(String(base + i));
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -133,6 +175,8 @@ ApplicationState::ApplicationState()
     commands_.add({"nl",    "no-label",                 NO_LABEL,              0, {""},                 {"Don't show the port a message comes from when spying"}});
     commands_.add({"nn",    "note-numbers",             NOTE_NUMBERS,          0, {""},                 {"Output notes as numbers instead of names"}});
     commands_.add({"bpm",   "beats-per-minute",         BEATS_PER_MINUTE,      0, {""},                 {"Show tempo of incoming MIDI clock instead of the ticks"}});
+    commands_.add({"col",   "color",                    COLOR,                 1, {"mode"},             {"Color the messages of each port: auto or none, defaults to none (terminal only)"}});
+    commands_.add({"colp",  "color-port",               COLOR_PORT,            2, {"name", "color"},    {"Show the messages of this port in this color (red, bright-red, gray, none...)"}});
     commands_.add({"omc",   "octave-middle-c",          OCTAVE_MIDDLE_C,       1, {"number"},           {"Set octave for middle C, defaults to 3"}});
     commands_.add({"voice", "",                         VOICE,                 0, {""},                 {"Show all Channel Voice messages"}});
     commands_.add({"note",  "",                         NOTE,                  0, {""},                 {"Show all Note messages"}});
@@ -221,6 +265,9 @@ void ApplicationState::initialise(JUCEApplicationBase& app)
         return;
     }
     
+    colorTerminal_ = ansi::enabled();
+    loadConfigFile(defaultConfigFile());
+
     scriptEngine_.maximumExecutionTime = RelativeTime::days(365);
     scriptMidiMessage_ = new ScriptMidiMessageClass(*this);
     scriptEngine_.registerNativeObject("MIDI",  scriptMidiMessage_);
@@ -389,6 +436,11 @@ bool ApplicationState::startSpying()
 void ApplicationState::refreshSpyConnections(bool report)
 {
     auto available = MidiSpy::availableDestinations();
+    {
+        // the colors of spied messages are decided on the spy's thread
+        const ScopedLock lock(receiveLock_);
+        spyPorts_ = available;
+    }
     auto contains = [](const Array<MidiDeviceInfo>& devices, const String& identifier)
     {
         for (auto&& device : devices)
@@ -663,6 +715,10 @@ void ApplicationState::receiveFromInput(const String& inputName, const MidiMessa
     {
         sourceLabel_ = "<- [" + inputName.trim() + "]";
     }
+    sourceKey_ = "input";
+    // the port as connected; the name given by the caller stands in when
+    // none was recorded
+    sourcePort_ = inputPort_.name.isNotEmpty() ? inputPort_ : MidiDeviceInfo(inputName, {});
     processMessage(msg);
     sourceLabel_.clear();
 }
@@ -685,8 +741,11 @@ void ApplicationState::spiedMessage(const MidiDeviceInfo& destination, const Mid
             sourceLabel_ = "[" + destination.name.trim() + "]";
         }
     }
+    sourceKey_ = "spy " + destination.identifier;
+    sourcePort_ = destination;
     processMessage(msg);
     sourceLabel_.clear();
+    sourceKey_ = "input";
 }
 
 void ApplicationState::processMessage(const MidiMessage& msg)
@@ -727,6 +786,9 @@ void ApplicationState::processMessage(const MidiMessage& msg)
     {
         midiPass_->sendMessageNow(msg);
     }
+
+    // chosen before the script runs, since it can print the message too
+    sourceColor_ = sourceColorCode();
     
     if (scriptCode_.isNotEmpty())
     {
@@ -749,6 +811,13 @@ void ApplicationState::processMessage(const MidiMessage& msg)
         {
             outputMessage(msg, display);
         }
+    }
+
+    if (colorOpen_)
+    {
+        // flushed, so a terminal left by Ctrl-C isn't stuck in the color
+        std::cout << ansi::reset << std::flush;
+        colorOpen_ = false;
     }
 }
 
@@ -794,8 +863,94 @@ String ApplicationState::receiveSpied(const MidiDeviceInfo& destination, const M
     return captureOutput([&] { spiedMessage(destination, msg); });
 }
 
+void ApplicationState::setColorTerminal(bool colorTerminal)
+{
+    colorTerminal_ = colorTerminal;
+}
+
+File ApplicationState::defaultConfigFile()
+{
+    return File::getSpecialLocation(File::userHomeDirectory).getChildFile(".receivemidispy.cfg");
+}
+
+void ApplicationState::loadConfigFile(const File& file)
+{
+    if (!file.existsAsFile())
+    {
+        return;
+    }
+    StringArray lines;
+    file.readLines(lines);
+    for (int i = 0; i < lines.size(); ++i)
+    {
+        StringArray params = parseLineAsParameters(lines[i].trim());
+        if (params.isEmpty())
+        {
+            continue;
+        }
+        // only the color commands go there, each on a line of its own with
+        // all its options, so nothing else gets configured behind the scenes
+        auto* cmd = findApplicationCommand(params[0]);
+        if (cmd == nullptr || (cmd->command_ != COLOR && cmd->command_ != COLOR_PORT)
+            || params.size() != cmd->expectedOptions_ + 1)
+        {
+            std::cerr << "Ignored line " << (i + 1) << " of " << file.getFullPathName()
+                      << ": only \"col mode\" and \"colp name color\" go there" << std::endl;
+            continue;
+        }
+        parseParameters(params);
+    }
+}
+
+String ApplicationState::sourceColorCode()
+{
+    if (!colorTerminal_ || (!colorPerSource_ && portColors_.empty()))
+    {
+        return {};
+    }
+    auto found = sourceColors_.find(sourceKey_);
+    if (found != sourceColors_.end())
+    {
+        return found->second;
+    }
+
+    // a colp name is matched like the other port names, among the ports as
+    // last listed; a port missing from them, like a virtual input, is matched
+    // on its own name
+    Array<MidiDeviceInfo> ports = sourceKey_ == "input" ? inputPorts_ : spyPorts_;
+    if (!ports.contains(sourcePort_))
+    {
+        ports = { sourcePort_ };
+    }
+    String code;
+    bool named = false;
+    // a later colp wins, like the command line wins over the configuration
+    for (auto&& entry : portColors_)
+    {
+        const int index = matchDeviceIndex(ports, entry.port);
+        if (index >= 0 && ports[index] == sourcePort_)
+        {
+            code = entry.code;
+            named = true;
+        }
+    }
+    if (!named && colorPerSource_)
+    {
+        const int count = (int)(sizeof(ansi::sourcePalette) / sizeof(ansi::sourcePalette[0]));
+        code = ansi::escape(ansi::sourcePalette[autoColors_++ % count]);
+    }
+    sourceColors_[sourceKey_] = code;
+    return code;
+}
+
 void ApplicationState::outputLinePrefix() const
 {
+    // the color covers the whole line, timestamp and label included
+    if (sourceColor_.isNotEmpty() && !colorOpen_)
+    {
+        std::cout << sourceColor_;
+        colorOpen_ = true;
+    }
     if (timestampOutput_)
     {
         Time t = Time::getCurrentTime();
@@ -1194,6 +1349,12 @@ bool ApplicationState::tryToConnectMidiInput()
 
     if (midi_input)
     {
+        {
+            // the color of its messages is decided on the MIDI thread
+            const ScopedLock lock(receiveLock_);
+            inputPorts_ = devices;
+            inputPort_ = devices[index];
+        }
         midi_input->start();
         midiIn_.swap(midi_input);
         fullMidiInName_ = midi_input_name;
@@ -1242,6 +1403,11 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             {
                 midiInName_ = cmd.opts_[0];
                 fullMidiInName_.clear();
+                {
+                    const ScopedLock lock(receiveLock_);
+                    inputPorts_.clear();
+                    inputPort_ = MidiDeviceInfo(name, midiIn_->getIdentifier());
+                }
                 midiIn_->start();
             }
 #else
@@ -1307,6 +1473,41 @@ void ApplicationState::executeCommand(ApplicationCommand& cmd)
             bpmDisplay_ = true;
             bpmInteractive_ = ansi::terminalIsInteractive();
             break;
+        case COLOR:
+        {
+            const String mode = cmd.opts_[0];
+            if (mode.equalsIgnoreCase("auto"))
+            {
+                colorPerSource_ = true;
+            }
+            else if (mode.equalsIgnoreCase("none"))
+            {
+                // no color at all, including the ports given one before
+                colorPerSource_ = false;
+                portColors_.clear();
+            }
+            else
+            {
+                std::cerr << "Unknown color mode \"" << mode << "\" (it has to be auto or none)" << std::endl;
+                JUCEApplicationBase::getInstance()->setApplicationReturnValue(EXIT_FAILURE);
+            }
+            break;
+        }
+        case COLOR_PORT:
+        {
+            String code;
+            if (ansi::namedColor(cmd.opts_[1], code))
+            {
+                portColors_.push_back({ cmd.opts_[0], code });
+            }
+            else
+            {
+                std::cerr << "Unknown color \"" << cmd.opts_[1] << "\" (the colors are black, red, green, yellow, blue,"
+                          << " magenta, cyan, white, their bright- versions such as bright-red, gray and none)" << std::endl;
+                JUCEApplicationBase::getInstance()->setApplicationReturnValue(EXIT_FAILURE);
+            }
+            break;
+        }
         case OCTAVE_MIDDLE_C:
             octaveMiddleC_ = asDecOrHex7BitValue(cmd.opts_[0]);
             break;

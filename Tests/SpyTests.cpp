@@ -254,6 +254,150 @@ public:
                          String("channel 1 note-on C3 100"));
         }
 
+        const String reset("\x1b[0m");
+
+        beginTest("Messages have no color by default, nor off a color terminal");
+        {
+            ApplicationState plain;
+            plain.setColorTerminal(true);
+            plain.configureLine("spy");
+            expect(!plain.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+
+            ApplicationState piped;
+            piped.configureLine("spy col auto");
+            expect(!piped.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+        }
+
+        beginTest("Color auto gives each port and the MIDI input a color of its own");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy color auto ts");
+            auto first = s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100));
+            auto second = s.receiveSpied(synth2, MidiMessage::noteOn(1, 60, (uint8)100));
+            auto input = s.receive(MidiMessage::noteOn(1, 60, (uint8)100));
+            auto again = s.receiveSpied(iac, MidiMessage::controllerEvent(1, 7, 80));
+
+            // the color starts the line, before the timestamp, and is reset
+            // after it
+            expect(first.startsWith("\x1b[36m") && first.endsWith("\n" + reset), first);
+            expect(first.contains("[IAC Driver Bus 1]"), first);
+            expect(second.startsWith("\x1b[33m") && second.endsWith(reset), second);
+            expect(input.startsWith("\x1b[35m") && input.endsWith(reset), input);
+            expect(again.startsWith("\x1b[36m") && again.endsWith(reset), again);
+        }
+
+        beginTest("A filtered-out message prints no color codes");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy col auto cc");
+            expect(s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).isEmpty());
+        }
+
+        beginTest("Color none turns the colors back off, an unknown mode changes nothing");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy col auto col none col rainbow");
+            expect(!s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+        }
+
+        beginTest("Colp gives a port its color, and only that port without col auto");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy colp iac green");
+            auto named = s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100));
+            expect(named.startsWith("\x1b[32m") && named.endsWith(reset), named);
+            expect(!s.receiveSpied(synth1, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+        }
+
+        beginTest("With col auto, the ports without a colp take the colors in turn");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy col auto colp synth bright-red colp iac none");
+            // gray is bright black
+            s.configureLine("colp \"IAC Driver Bus 2\" gray");
+            const MidiDeviceInfo iac2 { "IAC Driver Bus 2", "1002" };
+            const MidiDeviceInfo other { "Other", "4001" };
+            expect(s.receiveSpied(synth1, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[91m"));
+            expect(s.receiveSpied(synth2, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[91m"));
+            expect(!s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+            expect(s.receiveSpied(iac2, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[90m"));
+            // the first color in turn, since the named ports didn't use any
+            expect(s.receiveSpied(other, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[36m"));
+        }
+
+        beginTest("A later colp wins, col none drops the colors given before it");
+        {
+            ApplicationState later;
+            later.setColorTerminal(true);
+            later.configureLine("spy colp iac green colp iac blue");
+            expect(later.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[34m"));
+
+            ApplicationState cleared;
+            cleared.setColorTerminal(true);
+            cleared.configureLine("spy colp iac green col none colp synth red");
+            expect(!cleared.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+            expect(cleared.receiveSpied(synth1, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[31m"));
+        }
+
+        beginTest("An unknown color is refused");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.configureLine("spy colp iac rainbow");
+            expect(!s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+        }
+
+        beginTest("The configuration file sets colors, other lines are skipped, the command line wins");
+        {
+            TemporaryFile temp(".cfg");
+            const File config = temp.getFile();
+            config.replaceWithText("# my colors\n"
+                                   "col auto\n"
+                                   "  colp \"IAC Driver Bus 1\" yellow\n"
+                                   "\n"
+                                   "on\n"
+                                   "colp synth\n");
+
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.loadConfigFile(config);
+            s.configureLine("spy");
+            expect(s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[33m"));
+            // the on line didn't set up a filter
+            expect(s.receiveSpied(iac, MidiMessage::controllerEvent(1, 7, 80)).isNotEmpty());
+            // col auto applies, and the colp line without a color was skipped
+            expect(s.receiveSpied(synth1, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[36m"));
+
+            ApplicationState overridden;
+            overridden.setColorTerminal(true);
+            overridden.loadConfigFile(config);
+            overridden.configureLine("spy colp iac blue");
+            expect(overridden.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).startsWith("\x1b[34m"));
+
+            ApplicationState off;
+            off.setColorTerminal(true);
+            off.loadConfigFile(config);
+            off.configureLine("spy col none");
+            expect(!off.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100)).containsChar('\x1b'));
+        }
+
+        beginTest("Both directions of a device can have colors of their own");
+        {
+            ApplicationState s;
+            s.setColorTerminal(true);
+            s.simulateInputPort();
+            s.configureLine("spy iac colp synth red colp iac green");
+            auto in = s.receive(MidiMessage::noteOn(1, 60, (uint8)100), "Synth");
+            auto out = s.receiveSpied(iac, MidiMessage::noteOn(1, 60, (uint8)100));
+            expect(in.startsWith("\x1b[31m<- [Synth]"), in);
+            expect(out.startsWith("\x1b[32m-> [IAC Driver Bus 1]"), out);
+        }
+
         beginTest("Where the spy isn't supported, creating one fails with a reason");
         {
             // the list itself can only be checked on macOS
