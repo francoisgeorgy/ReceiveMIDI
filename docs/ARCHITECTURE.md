@@ -151,6 +151,12 @@ The project name and its build files (`receivemidi.jucer`,
   - Xcode also compiles `.m/.mm` files.
   - `targetName` drives `JUCE_TARGET_*` (Make), `TargetName`/`.exe`/`.pdb`/`.bsc`
     (MSVC) and `PRODUCT_NAME` (Xcode).
+- `CMakeLists.txt` is a macOS-only build that Projucer doesn't know about, for
+  CLion and `Scripts/build-macos-clt.sh` without Xcode. It compiles the files
+  of the Xcode projects with their definitions and frameworks, and the
+  patched `JuceLibraryCode/modules`: not the JUCE CMake API, which would take
+  an unpatched JUCE. It reads the version from `receivemidi.jucer`, but its
+  file list is kept by hand.
 - A version bump changes `version=` in both `.jucer` files, plus the
   generated files (Makefiles, xcodeproj, vcxproj, `resources.rc`, both
   `JuceHeader.h`). Commit `f0f6522` is an example.

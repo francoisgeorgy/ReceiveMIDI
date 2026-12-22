@@ -21,11 +21,13 @@ l'analyse de départ.
 
 `receivemidispy` est construit pour un usage personnel, sans distribution.
 Xcode n'est pas installé sur le Mac (seulement les Command Line Tools) et n'est
-pas nécessaire : `Scripts/build-macos-clt.sh` compile les mêmes fichiers, avec
-les mêmes définitions et frameworks que les projets Xcode générés, sans les
-utiliser (`tests` construit et lance les tests unitaires). Le binaire installé
-est `~/.local/bin/receivemidispy`. Un fichier source ajouté ou renommé doit
-aussi être ajouté à ce script.
+pas nécessaire : `CMakeLists.txt` (macOS seulement) compile les mêmes
+fichiers, avec les mêmes définitions et frameworks que les projets Xcode
+générés, sans les utiliser. CLion l'ouvre directement ;
+`Scripts/build-macos-clt.sh` s'en sert en ligne de commande (`tests` construit
+et lance les tests unitaires). Le binaire installé est
+`~/.local/bin/receivemidispy`. Un fichier source ajouté ou renommé doit aussi
+être ajouté à `CMakeLists.txt`.
 
 ## 1. Préparer le Mac
 

@@ -15,7 +15,7 @@ make -C Tests/Builds/LinuxMakefile CONFIG=Release -j"$(nproc)"
 ## Pitfalls
 
 - `JuceLibraryCode/modules` is JUCE 9.0.6 **with local patches** (`Patches/README.md`). `Projucer --resave` silently overwrites them. After any resave, run `git checkout -- JuceLibraryCode/modules JuceLibraryCode/AppConfig.h`. Only use Projucer 9.0.6.
-- A new or renamed source file must be listed in **both** `receivemidi.jucer` and `Tests/ReceiveMIDITests.jucer`, and in their generated projects for every platform, and in `Scripts/build-macos-clt.sh`.
-- On the Mac there is no Xcode, only the Command Line Tools. `Scripts/build-macos-clt.sh [main|tests]` builds without the Xcode projects (`tests` also runs them). The installed binary is `~/.local/bin/receivemidispy`.
+- A new or renamed source file must be listed in **both** `receivemidi.jucer` and `Tests/ReceiveMIDITests.jucer`, and in their generated projects for every platform, and in `CMakeLists.txt`.
+- On the Mac there is no Xcode, only the Command Line Tools. `CMakeLists.txt` (macOS only) builds without the Xcode projects, from CLion or through `Scripts/build-macos-clt.sh [main|tests]` (`tests` also runs them). The installed binary is `~/.local/bin/receivemidispy`.
 - GitHub Actions are disabled on the fork (`origin`), so pushing runs no CI.
 - Projucer can't be built on the Linux machine. There, generated files are edited by hand, following `docs/ARCHITECTURE.md`, and regenerated on the Mac.
